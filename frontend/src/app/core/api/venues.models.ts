@@ -24,6 +24,9 @@ export interface Cancha {
   promedioCalificacion: number;
   totalCalificaciones: number;
   deportes: string[];
+  latitud?: number | null;
+  longitud?: number | null;
+  distanciaKm?: number | null;
 }
 
 export interface Foto {
@@ -59,6 +62,8 @@ export interface CanchaDetalle {
   caracteristicas: Caracteristica[];
   fotos: Foto[];
   reputacion: Reputacion;
+  latitud?: number | null;
+  longitud?: number | null;
 }
 
 export interface CanchaEspacio {
@@ -70,6 +75,8 @@ export interface CanchaEspacio {
   deportes: Item[];
   fotoPrincipal: string | null;
   reputacion: Reputacion;
+  latitud?: number | null;
+  longitud?: number | null;
 }
 
 export interface FichaEspacio {

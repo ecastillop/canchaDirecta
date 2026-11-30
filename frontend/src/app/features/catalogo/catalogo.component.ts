@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { ComparacionService } from '../../core/api/comparacion.service';
 import { FavoritosService } from '../../core/api/favoritos.service';
 import { VenuesApi } from '../../core/api/venues.api';
+import { Coordenadas, UbicacionService } from '../../core/services/ubicacion.service';
 import { AuthStore } from '../../core/auth/auth.store';
 import { Cancha, Distrito, Item } from '../../core/api/venues.models';
 import { toApiError } from '../../core/http/api-error';
@@ -16,6 +17,7 @@ import { CdIconComponent } from '../../shared/ui/icon/cd-icon.component';
 import { CdInputDirective } from '../../shared/ui/input/cd-input.directive';
 import { CdPaginatorComponent } from '../../shared/ui/pagination/cd-paginator.component';
 import { CdSkeletonComponent } from '../../shared/ui/skeleton/cd-skeleton.component';
+import { MapaUbicacionModalComponent } from './mapa-ubicacion-modal.component';
 
 @Component({
   selector: 'app-catalogo',
@@ -31,6 +33,7 @@ import { CdSkeletonComponent } from '../../shared/ui/skeleton/cd-skeleton.compon
     CdErrorStateComponent,
     CdIconComponent,
     CdPaginatorComponent,
+    MapaUbicacionModalComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -81,6 +84,14 @@ import { CdSkeletonComponent } from '../../shared/ui/skeleton/cd-skeleton.compon
             <span class="cd-field__label">Día</span>
             <input cdInput type="date" formControlName="fecha" />
           </label>
+          <label class="cd-field">
+            <span class="cd-field__label">Calificación mínima</span>
+            <select cdInput formControlName="calificacionMin">
+              <option [ngValue]="null">Todas</option>
+              <option [ngValue]="4">⭐ 4 estrellas o más</option>
+              <option [ngValue]="4.5">⭐ 4.5 estrellas o más</option>
+            </select>
+          </label>
           <button cdButton type="submit" class="cd-btn--block">Aplicar filtros</button>
         </form>
         <div class="panel-filtros__tip">
@@ -91,6 +102,57 @@ import { CdSkeletonComponent } from '../../shared/ui/skeleton/cd-skeleton.compon
       </aside>
 
       <section class="resultados" aria-label="Resultados de canchas">
+        <!-- Control de Ubicación y Cercanía -->
+        <div class="tarjeta-cercania">
+          <div class="tarjeta-cercania__toggle">
+            <label class="cd-switch" title="Activar filtro por cercanía a mi ubicación">
+              <input
+                type="checkbox"
+                [checked]="ubicacionService.cercaniaHabilitada()"
+                (change)="alternarCercania()"
+              />
+              <span class="cd-switch__slider"></span>
+            </label>
+            <div class="tarjeta-cercania__textos">
+              <div class="tarjeta-cercania__titulo-linea">
+                <span class="tarjeta-cercania__titulo">Buscar canchas cerca de mi ubicación</span>
+                @if (ubicacionService.cercaniaHabilitada()) {
+                  <span class="badge-cercania-activa">✓ Activo</span>
+                }
+              </div>
+              <p class="cd-xs cd-muted">
+                @if (ubicacionService.cercaniaHabilitada()) {
+                  Calculando distancias desde: <strong>{{ ubicacionService.ubicacion()?.nombre || 'Ubicación seleccionada' }}</strong>
+                  @if (ubicacionService.ubicacion()?.precisionM; as prec) {
+                    <span class="cd-muted">(±{{ prec }}m)</span>
+                  }
+                } @else {
+                  Activa esta opción para calcular distancias en km y ordenar las canchas más próximas a ti.
+                }
+              </p>
+            </div>
+          </div>
+
+          @if (ubicacionService.cercaniaHabilitada()) {
+            <div class="tarjeta-cercania__acciones">
+              <button type="button" class="btn-ubi-mapa" (click)="abrirModalMapa()">
+                <cd-icon name="pin" [size]="14" />
+                Editar ubicación en mapa
+              </button>
+              <button
+                type="button"
+                class="btn-ubi-gps"
+                (click)="detectarGps()"
+                [disabled]="ubicacionService.cargando()"
+                title="Detectar por GPS del dispositivo"
+              >
+                <cd-icon name="pin" [size]="13" />
+                {{ ubicacionService.cargando() ? 'GPS...' : 'Mi GPS' }}
+              </button>
+            </div>
+          }
+        </div>
+
         <div class="resultados__top">
           <div>
             <small>Resultados disponibles</small>
@@ -113,6 +175,9 @@ import { CdSkeletonComponent } from '../../shared/ui/skeleton/cd-skeleton.compon
                 (change)="cambiarOrden($any($event.target).value)"
               >
                 <option value="destacados">Destacados</option>
+                @if (ubicacionService.cercaniaHabilitada()) {
+                  <option value="cercania">Más cercanas a mí</option>
+                }
                 <option value="precio">Menor precio</option>
                 <option value="valoracion">Mejor valoración</option>
               </select>
@@ -134,7 +199,7 @@ import { CdSkeletonComponent } from '../../shared/ui/skeleton/cd-skeleton.compon
           </div>
         } @else if (error()) {
           <cd-error-state [message]="error()!" (retry)="cargar()" />
-        } @else if (canchas().length === 0) {
+        } @else if (canchasVisibles().length === 0) {
           <cd-empty-state
             title="No encontramos canchas"
             message="Prueba con otro distrito, deporte o sin límite de precio."
@@ -143,7 +208,7 @@ import { CdSkeletonComponent } from '../../shared/ui/skeleton/cd-skeleton.compon
           </cd-empty-state>
         } @else {
           <div class="grid-canchas">
-            @for (cancha of canchas(); track cancha.id) {
+            @for (cancha of canchasVisibles(); track cancha.id) {
               <article class="tarjeta-cancha">
                 <div [class]="'tarjeta-cancha__arte tarjeta-cancha__arte--' + claseColor(cancha)">
                   @if (cancha.fotoPrincipal) {
@@ -167,6 +232,9 @@ import { CdSkeletonComponent } from '../../shared/ui/skeleton/cd-skeleton.compon
                 <div class="tarjeta-cancha__cuerpo">
                   <div class="tarjeta-cancha__meta">
                     <span><cd-icon name="pin" [size]="13" /> {{ cancha.distrito }}</span>
+                    @if (cancha.distanciaKm != null) {
+                      <span class="badge-distancia" title="Distancia estimada"><cd-icon name="pin" [size]="11" /> {{ cancha.distanciaKm }} km</span>
+                    }
                     <span class="rating">
                       <cd-icon name="star" [size]="13" />
                       {{ cancha.totalCalificaciones ? (cancha.promedioCalificacion | number: '1.1-1') : 'Nuevo' }}
@@ -221,6 +289,14 @@ import { CdSkeletonComponent } from '../../shared/ui/skeleton/cd-skeleton.compon
           etiqueta="Paginación de canchas"
           (paginaChange)="irPagina($event)"
         />
+
+        @if (modalMapaAbierto()) {
+          <app-mapa-ubicacion-modal
+            [coordenadasIniciales]="ubicacionService.ubicacion()?.coordenadas"
+            (cerrar)="cerrarModalMapa()"
+            (ubicacionConfirmada)="onUbicacionConfirmada($event)"
+          />
+        }
       </section>
 
       @if (comparacion.cantidad() > 0) {
@@ -385,6 +461,147 @@ import { CdSkeletonComponent } from '../../shared/ui/skeleton/cd-skeleton.compon
         gap: 10px;
         border-radius: var(--cd-radius-lg);
       }
+    }
+    .tarjeta-cercania {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 18px;
+      background: var(--cd-color-surface);
+      border: 1px solid var(--cd-color-border);
+      border-radius: var(--cd-radius-md, 12px);
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      flex-wrap: wrap;
+    }
+    .tarjeta-cercania__toggle {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex: 1;
+      min-width: 260px;
+    }
+    .tarjeta-cercania__titulo-linea {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tarjeta-cercania__titulo {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--cd-color-text);
+    }
+    .tarjeta-cercania__textos p {
+      margin: 2px 0 0;
+    }
+    .badge-cercania-activa {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #ecfdf5;
+      color: #047857;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .tarjeta-cercania__acciones {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-ubi-mapa {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border: 1px solid var(--cd-color-teal);
+      border-radius: var(--cd-radius-full, 999px);
+      background: var(--cd-color-teal);
+      color: white;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-ubi-mapa:hover {
+      background: #047857;
+      border-color: #047857;
+    }
+    .btn-ubi-gps {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border: 1px solid var(--cd-color-border);
+      border-radius: var(--cd-radius-full, 999px);
+      background: var(--cd-color-surface-alt, rgba(0, 0, 0, 0.03));
+      color: var(--cd-color-text);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-ubi-gps:hover:not(:disabled) {
+      border-color: var(--cd-color-teal);
+      color: var(--cd-color-teal);
+    }
+    .btn-ubi-gps:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* Switch toggle */
+    .cd-switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .cd-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .cd-switch__slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: var(--cd-color-border);
+      transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 24px;
+    }
+    .cd-switch__slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    }
+    .cd-switch input:checked + .cd-switch__slider {
+      background-color: var(--cd-color-teal);
+    }
+    .cd-switch input:checked + .cd-switch__slider:before {
+      transform: translateX(20px);
+    }
+    .badge-distancia {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--cd-color-accent) 15%, transparent);
+      color: var(--cd-color-accent-strong, var(--cd-color-accent));
+      font-weight: 700;
+      font-size: 10px;
     }
     .resultados__top {
       display: flex;
@@ -718,6 +935,8 @@ export class CatalogoComponent implements OnInit {
   protected readonly favoritos = inject(FavoritosService);
   protected readonly auth = inject(AuthStore);
 
+  protected readonly ubicacionService = inject(UbicacionService);
+  protected readonly modalMapaAbierto = signal(false);
   protected readonly canchas = signal<Cancha[]>([]);
   protected readonly distritos = signal<Distrito[]>([]);
   protected readonly deportes = signal<Item[]>([]);
@@ -725,7 +944,7 @@ export class CatalogoComponent implements OnInit {
   protected readonly error = signal<string | null>(null);
   protected readonly total = signal(0);
   protected readonly pagina = signal(1);
-  protected readonly orden = signal<'destacados' | 'precio' | 'valoracion'>('destacados');
+  protected readonly orden = signal<'destacados' | 'precio' | 'valoracion' | 'cercania'>('destacados');
   protected readonly tamanoPagina = 12;
 
   protected readonly totalPaginas = computed(() => Math.max(1, Math.ceil(this.total() / this.tamanoPagina)));
@@ -740,6 +959,30 @@ export class CatalogoComponent implements OnInit {
     idDeporte: [null as number | null],
     precioMax: [null as number | null],
     fecha: [''],
+    calificacionMin: [null as number | null],
+  });
+
+  protected readonly canchasVisibles = computed(() => {
+    let lista = this.canchas();
+    const minRating = this.filtros.get('calificacionMin')?.value;
+    if (minRating) {
+      lista = lista.filter((c) => c.promedioCalificacion >= minRating);
+    }
+    const cercaniaActiva = this.ubicacionService.cercaniaHabilitada();
+    const ubi = this.ubicacionService.ubicacion();
+    if (cercaniaActiva && ubi) {
+      lista = lista.map((c) => {
+        const coords = this.ubicacionService.coordenadasDe(c);
+        const distanciaKm = this.ubicacionService.distanciaKm(ubi.coordenadas, coords);
+        return { ...c, distanciaKm };
+      });
+      if (this.orden() === 'cercania') {
+        lista = [...lista].sort((a, b) => (a.distanciaKm ?? Infinity) - (b.distanciaKm ?? Infinity));
+      }
+    } else {
+      lista = lista.map((c) => ({ ...c, distanciaKm: undefined }));
+    }
+    return lista;
   });
 
   ngOnInit(): void {
@@ -750,10 +993,13 @@ export class CatalogoComponent implements OnInit {
       idDeporte: this.numero(params.get('idDeporte')) ?? this.numero(params.get('deporte')),
       precioMax: this.numero(params.get('precioMax')),
       fecha: params.get('fecha') ?? '',
+      calificacionMin: this.numero(params.get('calificacionMin')),
     });
     const orden = params.get('orden');
-    if (orden === 'precio' || orden === 'valoracion' || orden === 'destacados') {
+    if (orden === 'precio' || orden === 'valoracion' || orden === 'destacados' || orden === 'cercania') {
       this.orden.set(orden);
+    } else if (this.ubicacionService.cercaniaHabilitada()) {
+      this.orden.set('cercania');
     }
 
     void this.cargarCatalogos();
@@ -764,6 +1010,8 @@ export class CatalogoComponent implements OnInit {
     this.cargando.set(true);
     this.error.set(null);
     const { q, idDistrito, idDeporte, precioMax, fecha } = this.filtros.getRawValue();
+    const ordenActual = this.orden();
+    const ordenApi = ordenActual === 'cercania' ? 'destacados' : ordenActual;
     this.api
       .canchasPaginadas({
         q: q?.trim() || null,
@@ -771,7 +1019,7 @@ export class CatalogoComponent implements OnInit {
         idDeporte,
         precioMax,
         fecha: fecha || null,
-        orden: this.orden(),
+        orden: ordenApi,
         limite: this.tamanoPagina,
         desplazamiento: (this.pagina() - 1) * this.tamanoPagina,
       })
@@ -799,7 +1047,7 @@ export class CatalogoComponent implements OnInit {
 
   protected aplicar(): void {
     this.pagina.set(1);
-    const { q, idDistrito, idDeporte, precioMax, fecha } = this.filtros.getRawValue();
+    const { q, idDistrito, idDeporte, precioMax, fecha, calificacionMin } = this.filtros.getRawValue();
     void this.router.navigate(['/canchas'], {
       queryParams: {
         q: q?.trim() || null,
@@ -807,6 +1055,7 @@ export class CatalogoComponent implements OnInit {
         deporte: idDeporte,
         precioMax,
         fecha: fecha || null,
+        calificacionMin: calificacionMin || null,
         orden: this.orden() === 'destacados' ? null : this.orden(),
       },
     });
@@ -814,12 +1063,12 @@ export class CatalogoComponent implements OnInit {
   }
 
   protected cambiarOrden(valor: string): void {
-    if (valor !== 'precio' && valor !== 'valoracion' && valor !== 'destacados') {
+    if (valor !== 'precio' && valor !== 'valoracion' && valor !== 'destacados' && valor !== 'cercania') {
       return;
     }
-    this.orden.set(valor);
+    this.orden.set(valor as any);
     this.pagina.set(1);
-    const { q, idDistrito, idDeporte, precioMax, fecha } = this.filtros.getRawValue();
+    const { q, idDistrito, idDeporte, precioMax, fecha, calificacionMin } = this.filtros.getRawValue();
     void this.router.navigate(['/canchas'], {
       queryParams: {
         q: q?.trim() || null,
@@ -827,16 +1076,51 @@ export class CatalogoComponent implements OnInit {
         deporte: idDeporte,
         precioMax,
         fecha: fecha || null,
+        calificacionMin: calificacionMin || null,
         orden: valor === 'destacados' ? null : valor,
       },
     });
-    this.cargar();
+    if (valor !== 'cercania') {
+      this.cargar();
+    }
+  }
+
+  protected detectarGps(): void {
+    void this.ubicacionService.detectarUbicacion(true).then((ok) => {
+      if (ok) {
+        this.ubicacionService.setCercaniaHabilitada(true);
+        this.orden.set('cercania');
+      }
+    });
+  }
+
+  protected alternarCercania(): void {
+    const activa = this.ubicacionService.alternarCercania();
+    if (activa) {
+      this.orden.set('cercania');
+    } else if (this.orden() === 'cercania') {
+      this.orden.set('destacados');
+    }
+  }
+
+  protected abrirModalMapa(): void {
+    this.modalMapaAbierto.set(true);
+  }
+
+  protected cerrarModalMapa(): void {
+    this.modalMapaAbierto.set(false);
+  }
+
+  protected onUbicacionConfirmada(evento: { coordenadas: Coordenadas; nombre: string }): void {
+    this.modalMapaAbierto.set(false);
+    this.ubicacionService.establecerCoordenadasManuales(evento.coordenadas, evento.nombre);
+    this.orden.set('cercania');
   }
 
   protected limpiar(): void {
     this.pagina.set(1);
     this.orden.set('destacados');
-    this.filtros.reset({ q: '', idDistrito: null, idDeporte: null, precioMax: null, fecha: '' });
+    this.filtros.reset({ q: '', idDistrito: null, idDeporte: null, precioMax: null, fecha: '', calificacionMin: null });
     void this.router.navigate(['/canchas']);
     this.cargar();
   }
