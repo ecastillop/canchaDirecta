@@ -23,12 +23,12 @@ const TITULOS: Record<string, string> = {
   imports: [RouterOutlet, RouterLink, RouterLinkActive, PortalIconComponent, CdThemeToggleComponent, PortalDrawerDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="admin-shell" cdPortalDrawer #drawer="cdPortalDrawer">
+    <div class="admin-shell" [class.admin-shell--colapsado]="drawer.collapsed()" cdPortalDrawer #drawer="cdPortalDrawer">
       <div class="portal-backdrop" [class.visible]="drawer.open()" (click)="drawer.cerrar()" aria-hidden="true"></div>
-      <aside class="admin-side" id="recepcion-menu" [class.abierto]="drawer.open()">
+      <aside class="admin-side" id="recepcion-menu" [class.abierto]="drawer.open()" [class.admin-side--colapsado]="drawer.collapsed()">
         <button type="button" class="drawer-close" (click)="drawer.cerrar()" aria-label="Cerrar menú">×</button>
-        <a routerLink="/" class="marca-lateral" aria-label="CanchaDirecta, ir al inicio">
-          <span class="logo-symbol" aria-hidden="true"><span></span><span></span></span>
+        <a routerLink="/" class="marca-lateral" aria-label="CanchaDirecta, ir al inicio" title="CanchaDirecta">
+          <span class="marca__icono" aria-hidden="true">A</span>
           <span class="logo-name">
             cancha<span>directa</span>
             <small>RESERVA · JUEGA · REPITE</small>
@@ -37,34 +37,29 @@ const TITULOS: Record<string, string> = {
 
         <div class="workspace-label">ESPACIO DE TRABAJO <span>Recepción</span></div>
         <nav class="admin-side__nav" aria-label="Menú de recepción">
-          <a routerLink="/recepcion" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">
-            <cd-portal-icon name="grid" /> Turno actual
+          <a routerLink="/recepcion" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }" title="Turno actual">
+            <cd-portal-icon name="grid" /> <span class="side-link-text">Turno actual</span>
           </a>
-          <a routerLink="/recepcion/agenda" routerLinkActive="activo">
-            <cd-portal-icon name="calendar" /> Agenda del día
+          <a routerLink="/recepcion/agenda" routerLinkActive="activo" title="Agenda del día">
+            <cd-portal-icon name="calendar" /> <span class="side-link-text">Agenda del día</span>
           </a>
-          <a routerLink="/recepcion/reservas" routerLinkActive="activo">
-            <cd-portal-icon name="ticket" /> Reservas
+          <a routerLink="/recepcion/reservas" routerLinkActive="activo" title="Reservas">
+            <cd-portal-icon name="ticket" /> <span class="side-link-text">Reservas</span>
           </a>
-          <a routerLink="/recepcion/nueva" routerLinkActive="activo">
-            <cd-portal-icon name="plus" /> Reserva presencial
+          <a routerLink="/recepcion/nueva" routerLinkActive="activo" title="Reserva presencial">
+            <cd-portal-icon name="plus" /> <span class="side-link-text">Reserva presencial</span>
           </a>
-          <a routerLink="/recepcion/cobros" routerLinkActive="activo">
-            <cd-portal-icon name="credit" /> Cobros
+          <a routerLink="/recepcion/cobros" routerLinkActive="activo" title="Cobros">
+            <cd-portal-icon name="credit" /> <span class="side-link-text">Cobros</span>
           </a>
-          <a routerLink="/recepcion/incidencias" routerLinkActive="activo">
-            <cd-portal-icon name="alert" /> Incidencias
+          <a routerLink="/recepcion/incidencias" routerLinkActive="activo" title="Incidencias">
+            <cd-portal-icon name="alert" /> <span class="side-link-text">Incidencias</span>
           </a>
         </nav>
 
         <div class="admin-side__end">
-          <div class="admin-side__help">
-            <span class="help-signal" aria-hidden="true"><cd-portal-icon name="spark" [size]="16" /></span>
-            <strong>{{ sedeNombre() }}</strong>
-            <p>Operas solo las sedes que te asigna la administración.</p>
-          </div>
-          <a routerLink="/" class="admin-side__site"><cd-portal-icon name="logout" [size]="17" /> Volver al sitio</a>
-          <button type="button" class="admin-side__salir" (click)="salir()">Cerrar sesión</button>
+          <a routerLink="/" class="admin-side__site" title="Volver al sitio"><cd-portal-icon name="logout" [size]="17" /> <span class="side-link-text">Volver al sitio</span></a>
+          <button type="button" class="admin-side__salir" (click)="salir()" title="Cerrar sesión"><span class="side-link-text">Cerrar sesión</span></button>
         </div>
       </aside>
 
@@ -89,7 +84,36 @@ const TITULOS: Record<string, string> = {
             <a routerLink="/notificaciones" class="icono-mini" aria-label="Notificaciones">
               <cd-portal-icon name="bell" [size]="19" />
             </a>
-            <span class="avatar" aria-hidden="true">{{ iniciales() }}</span>
+            <details #menuCuenta class="cuenta-menu">
+              <summary class="avatar" [attr.aria-label]="'Menú de ' + (auth.fullName() || 'usuario')">
+                {{ iniciales() }}
+              </summary>
+              <div class="cuenta-menu__backdrop" (click)="menuCuenta.open = false" aria-hidden="true"></div>
+              <div class="cuenta-menu__panel" (click)="menuCuenta.open = false">
+                <div class="cuenta-menu__perfil">
+                  <span class="avatar" aria-hidden="true">{{ iniciales() }}</span>
+                  <div>
+                    <strong>{{ auth.fullName() }}</strong>
+                    <small>{{ auth.user()?.correo }}</small>
+                  </div>
+                </div>
+                <a routerLink="/mis-reservas">Mis reservas</a>
+                <a routerLink="/perfil">Mi perfil</a>
+                @if (auth.isOwner() || auth.isOperador() || auth.isAdmin()) {
+                  <div class="cuenta-menu__seccion-titulo">Cambiar de panel</div>
+                  <a routerLink="/mi-resumen" class="panel-opcion">Cliente</a>
+                  @if (auth.isOwner() || auth.isAdmin()) {
+                    <a routerLink="/panel" class="panel-opcion">Propietario</a>
+                  }
+                  <a routerLink="/recepcion" class="panel-opcion activo">Recepción</a>
+                  @if (auth.isAdmin()) {
+                    <a routerLink="/admin" class="panel-opcion">Administración</a>
+                  }
+                }
+                <a routerLink="/" class="panel-opcion">Volver al sitio</a>
+                <button type="button" class="cuenta-menu__salir" (click)="salir()">Cerrar sesión</button>
+              </div>
+            </details>
           </div>
         </header>
 
@@ -105,6 +129,10 @@ const TITULOS: Record<string, string> = {
       grid-template-columns: 252px minmax(0, 1fr);
       min-height: 100dvh;
       background: var(--cd-color-bg);
+      transition: grid-template-columns 0.2s ease;
+    }
+    .admin-shell.admin-shell--colapsado {
+      grid-template-columns: 74px minmax(0, 1fr);
     }
     .admin-side {
       position: sticky;
@@ -117,6 +145,27 @@ const TITULOS: Record<string, string> = {
       padding: 27px 14px 18px;
       background: #121f21;
       color: #ddece5;
+      transition: width 0.2s ease, padding 0.2s ease;
+    }
+    .admin-side.admin-side--colapsado {
+      width: 74px;
+      padding: 24px 8px 18px;
+    }
+    .admin-side--colapsado .marca-lateral {
+      padding: 5px 0 24px;
+      justify-content: center;
+    }
+    .admin-side--colapsado .logo-name,
+    .admin-side--colapsado .workspace-label,
+    .admin-side--colapsado .side-link-text {
+      display: none !important;
+    }
+    .admin-side--colapsado .admin-side__nav a,
+    .admin-side--colapsado .admin-side__site,
+    .admin-side--colapsado .admin-side__salir {
+      justify-content: center;
+      padding: 12px 0;
+      gap: 0;
     }
     .admin-main {
       min-width: 0;
@@ -130,26 +179,18 @@ const TITULOS: Record<string, string> = {
       text-decoration: none;
       white-space: nowrap;
     }
-    .logo-symbol {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: var(--cd-color-accent-soft);
-      transform: rotate(-7deg);
-    }
-    .logo-symbol span {
-      width: 6px;
-      height: 24px;
-      border: 3px solid #12352c;
-      border-radius: 10px;
-      transform: rotate(27deg);
-    }
-    .logo-symbol span + span {
-      transform: rotate(-27deg);
+    .marca__icono {
+      display: inline-grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: var(--cd-color-primary, #328a6c);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
     }
     .logo-name {
       font-family: var(--cd-font-display);
@@ -224,32 +265,6 @@ const TITULOS: Record<string, string> = {
       display: grid;
       gap: 6px;
       flex-shrink: 0;
-    }
-    .admin-side__help {
-      margin: 25px 0 17px;
-      padding: 16px;
-      border: 1px solid #2b433a;
-      border-radius: 13px;
-      background: #20332f;
-    }
-    .help-signal {
-      display: grid;
-      place-items: center;
-      width: 32px;
-      height: 32px;
-      margin-bottom: 13px;
-      border-radius: 9px;
-      background: var(--cd-color-accent-soft);
-      color: #214d37;
-    }
-    .admin-side__help strong {
-      font-size: 12px;
-    }
-    .admin-side__help p {
-      margin: 6px 0 0;
-      color: #809f90;
-      font-size: 11px;
-      line-height: 1.6;
     }
     .admin-side__site,
     .admin-side__salir {

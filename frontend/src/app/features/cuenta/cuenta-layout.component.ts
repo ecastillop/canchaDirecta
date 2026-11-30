@@ -11,12 +11,12 @@ import { PortalDrawerDirective } from '../../shared/layout/portal-drawer.directi
   imports: [RouterOutlet, RouterLink, RouterLinkActive, PortalIconComponent, CdThemeToggleComponent, PortalDrawerDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="cuenta-shell" cdPortalDrawer #drawer="cdPortalDrawer">
+    <div class="cuenta-shell" [class.cuenta-shell--colapsado]="drawer.collapsed()" cdPortalDrawer #drawer="cdPortalDrawer">
       <div class="portal-backdrop" [class.visible]="drawer.open()" (click)="drawer.cerrar()" aria-hidden="true"></div>
-      <aside class="cuenta-side" id="cuenta-menu" [class.abierto]="drawer.open()">
+      <aside class="cuenta-side" id="cuenta-menu" [class.abierto]="drawer.open()" [class.cuenta-side--colapsado]="drawer.collapsed()">
         <button type="button" class="drawer-close" (click)="drawer.cerrar()" aria-label="Cerrar menú">×</button>
-        <a routerLink="/" class="marca-lateral" aria-label="CanchaDirecta, ir al inicio">
-          <span class="logo-symbol" aria-hidden="true"><span></span><span></span></span>
+        <a routerLink="/" class="marca-lateral" aria-label="CanchaDirecta, ir al inicio" title="CanchaDirecta">
+          <span class="marca__icono" aria-hidden="true">A</span>
           <span class="logo-name">
             cancha<span>directa</span>
             <small>RESERVA · JUEGA · REPITE</small>
@@ -25,24 +25,19 @@ import { PortalDrawerDirective } from '../../shared/layout/portal-drawer.directi
 
         <div class="workspace-label">ESPACIO DE TRABAJO <span>Cliente</span></div>
         <nav class="cuenta-side__nav" aria-label="Menú de mi cuenta">
-          <a routerLink="/mi-resumen" routerLinkActive="activo"><cd-portal-icon name="grid" /> Resumen</a>
-          <a routerLink="/mis-reservas" routerLinkActive="activo"><cd-portal-icon name="calendar" /> Mis reservas</a>
-          <a routerLink="/mis-inscripciones" routerLinkActive="activo"><cd-portal-icon name="ticket" /> Mis inscripciones</a>
-          <a routerLink="/favoritos" routerLinkActive="activo"><cd-portal-icon name="heart" /> Favoritos</a>
-          <a routerLink="/notificaciones" routerLinkActive="activo"><cd-portal-icon name="bell" /> Notificaciones</a>
-          <a routerLink="/ayuda" routerLinkActive="activo"><cd-portal-icon name="help" /> Centro de ayuda</a>
-          <a routerLink="/reclamos" routerLinkActive="activo"><cd-portal-icon name="receipt" /> Reclamos</a>
-          <a routerLink="/perfil" routerLinkActive="activo"><cd-portal-icon name="user" /> Mi perfil</a>
+          <a routerLink="/mi-resumen" routerLinkActive="activo" title="Resumen"><cd-portal-icon name="grid" /> <span class="side-link-text">Resumen</span></a>
+          <a routerLink="/mis-reservas" routerLinkActive="activo" title="Mis reservas"><cd-portal-icon name="calendar" /> <span class="side-link-text">Mis reservas</span></a>
+          <a routerLink="/mis-inscripciones" routerLinkActive="activo" title="Mis inscripciones"><cd-portal-icon name="ticket" /> <span class="side-link-text">Mis inscripciones</span></a>
+          <a routerLink="/favoritos" routerLinkActive="activo" title="Favoritos"><cd-portal-icon name="heart" /> <span class="side-link-text">Favoritos</span></a>
+          <a routerLink="/notificaciones" routerLinkActive="activo" title="Notificaciones"><cd-portal-icon name="bell" /> <span class="side-link-text">Notificaciones</span></a>
+          <a routerLink="/ayuda" routerLinkActive="activo" title="Centro de ayuda"><cd-portal-icon name="help" /> <span class="side-link-text">Centro de ayuda</span></a>
+          <a routerLink="/reclamos" routerLinkActive="activo" title="Reclamos"><cd-portal-icon name="receipt" /> <span class="side-link-text">Reclamos</span></a>
+          <a routerLink="/perfil" routerLinkActive="activo" title="Mi perfil"><cd-portal-icon name="user" /> <span class="side-link-text">Mi perfil</span></a>
         </nav>
 
         <div class="cuenta-side__end">
-          <div class="cuenta-side__help">
-            <span class="help-signal" aria-hidden="true"><cd-portal-icon name="spark" [size]="16" /></span>
-            <strong>Entorno de prueba</strong>
-            <p>Datos reales del backend. Reservas y pagos simulados.</p>
-          </div>
-          <a routerLink="/" class="cuenta-side__volver"><cd-portal-icon name="logout" [size]="17" /> Volver al sitio</a>
-          <button type="button" class="cuenta-side__salir" (click)="salir()">Cerrar sesión</button>
+          <a routerLink="/" class="cuenta-side__volver" title="Volver al sitio"><cd-portal-icon name="logout" [size]="17" /> <span class="side-link-text">Volver al sitio</span></a>
+          <button type="button" class="cuenta-side__salir" (click)="salir()" title="Cerrar sesión"><span class="side-link-text">Cerrar sesión</span></button>
         </div>
       </aside>
 
@@ -76,7 +71,38 @@ import { PortalDrawerDirective } from '../../shared/layout/portal-drawer.directi
                 <span class="icono-badge" aria-hidden="true">{{ badge() > 9 ? '9+' : badge() }}</span>
               }
             </a>
-            <span class="avatar" aria-hidden="true">{{ inicial() }}</span>
+            <details #menuCuenta class="cuenta-menu">
+              <summary class="avatar" [attr.aria-label]="'Menú de ' + (auth.fullName() || 'usuario')">
+                {{ inicial() }}
+              </summary>
+              <div class="cuenta-menu__backdrop" (click)="menuCuenta.open = false" aria-hidden="true"></div>
+              <div class="cuenta-menu__panel" (click)="menuCuenta.open = false">
+                <div class="cuenta-menu__perfil">
+                  <span class="avatar" aria-hidden="true">{{ inicial() }}</span>
+                  <div>
+                    <strong>{{ auth.fullName() }}</strong>
+                    <small>{{ auth.user()?.correo }}</small>
+                  </div>
+                </div>
+                <a routerLink="/mis-reservas">Mis reservas</a>
+                <a routerLink="/perfil">Mi perfil</a>
+                @if (auth.isOwner() || auth.isOperador() || auth.isAdmin()) {
+                  <div class="cuenta-menu__seccion-titulo">Cambiar de panel</div>
+                  <a routerLink="/mi-resumen" class="panel-opcion activo">Cliente</a>
+                  @if (auth.isOwner() || auth.isAdmin()) {
+                    <a routerLink="/panel" class="panel-opcion">Propietario</a>
+                  }
+                  @if (auth.isOperador()) {
+                    <a routerLink="/recepcion" class="panel-opcion">Recepción</a>
+                  }
+                  @if (auth.isAdmin()) {
+                    <a routerLink="/admin" class="panel-opcion">Administración</a>
+                  }
+                }
+                <a routerLink="/" class="panel-opcion">Volver al sitio</a>
+                <button type="button" class="cuenta-menu__salir" (click)="salir()">Cerrar sesión</button>
+              </div>
+            </details>
           </div>
         </header>
 
@@ -92,6 +118,10 @@ import { PortalDrawerDirective } from '../../shared/layout/portal-drawer.directi
       grid-template-columns: 252px minmax(0, 1fr);
       min-height: 100dvh;
       background: var(--cd-color-bg);
+      transition: grid-template-columns 0.2s ease;
+    }
+    .cuenta-shell.cuenta-shell--colapsado {
+      grid-template-columns: 74px minmax(0, 1fr);
     }
     .cuenta-side {
       position: sticky;
@@ -106,6 +136,27 @@ import { PortalDrawerDirective } from '../../shared/layout/portal-drawer.directi
       padding: 27px 14px 18px;
       background: #121f21;
       color: #ddece5;
+      transition: width 0.2s ease, padding 0.2s ease;
+    }
+    .cuenta-side.cuenta-side--colapsado {
+      width: 74px;
+      padding: 24px 8px 18px;
+    }
+    .cuenta-side--colapsado .marca-lateral {
+      padding: 5px 0 24px;
+      justify-content: center;
+    }
+    .cuenta-side--colapsado .logo-name,
+    .cuenta-side--colapsado .workspace-label,
+    .cuenta-side--colapsado .side-link-text {
+      display: none !important;
+    }
+    .cuenta-side--colapsado .cuenta-side__nav a,
+    .cuenta-side--colapsado .cuenta-side__volver,
+    .cuenta-side--colapsado .cuenta-side__salir {
+      justify-content: center;
+      padding: 12px 0;
+      gap: 0;
     }
     .cuenta-main {
       min-width: 0;
@@ -119,26 +170,18 @@ import { PortalDrawerDirective } from '../../shared/layout/portal-drawer.directi
       text-decoration: none;
       white-space: nowrap;
     }
-    .logo-symbol {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: var(--cd-color-accent-soft);
-      transform: rotate(-7deg);
-    }
-    .logo-symbol span {
-      width: 6px;
-      height: 24px;
-      border: 3px solid #12352c;
-      border-radius: 10px;
-      transform: rotate(27deg);
-    }
-    .logo-symbol span + span {
-      transform: rotate(-27deg);
+    .marca__icono {
+      display: inline-grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: var(--cd-color-primary, #328a6c);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
     }
     .logo-name {
       font-family: var(--cd-font-display);
@@ -210,32 +253,6 @@ import { PortalDrawerDirective } from '../../shared/layout/portal-drawer.directi
       margin-top: auto;
       display: grid;
       gap: 6px;
-    }
-    .cuenta-side__help {
-      margin: 25px 0 17px;
-      padding: 16px;
-      border: 1px solid #2b433a;
-      border-radius: 13px;
-      background: #20332f;
-    }
-    .help-signal {
-      display: grid;
-      place-items: center;
-      width: 32px;
-      height: 32px;
-      margin-bottom: 13px;
-      border-radius: 9px;
-      background: var(--cd-color-accent-soft);
-      color: #214d37;
-    }
-    .cuenta-side__help strong {
-      font-size: 12px;
-    }
-    .cuenta-side__help p {
-      margin: 5px 0 0;
-      color: #809f90;
-      font-size: 10px;
-      line-height: 1.6;
     }
     .cuenta-side__volver,
     .cuenta-side__salir {

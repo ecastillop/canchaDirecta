@@ -256,7 +256,13 @@ type SupervisionTab = 'establecimientos' | 'reservas' | 'pagos';
                       <td>{{ usuario.nombreCompleto }}</td>
                       <td>{{ usuario.correo }}</td>
                       <td>{{ usuario.telefono ?? '—' }}</td>
-                      <td>{{ usuario.roles.join(', ') }}</td>
+                      <td>
+                        <div class="roles-chips">
+                          @for (rol of usuario.roles; track rol) {
+                            <span class="cd-badge cd-badge--neutral cd-xs">{{ etiquetaRol(rol) }}</span>
+                          }
+                        </div>
+                      </td>
                       <td><span class="cd-badge">{{ usuario.estado }}</span></td>
                       <td>{{ usuario.fechaRegistro | date: 'd MMM yyyy' }}</td>
                       <td>
@@ -1302,11 +1308,22 @@ export class AdminComponent {
     });
   }
 
+  protected etiquetaRol(rol: string): string {
+    const mapa: Record<string, string> = {
+      USER: 'Cliente',
+      OWNER: 'Propietario',
+      PLATFORM_ADMIN: 'Administrador',
+      OPERADOR: 'Recepción',
+    };
+    return mapa[rol] ?? rol;
+  }
+
   protected guardarRoles(usuario: AdminUsuario, roles: string[]): void {
     this.api.cambiarRoles(usuario.id, roles).subscribe({
       next: (actualizado) => {
         this.usuarios.update((lista) => lista.map((u) => (u.id === actualizado.id ? actualizado : u)));
-        this.toast.success('Roles actualizados.');
+        const rolesTexto = actualizado.roles.map((r) => this.etiquetaRol(r)).join(' y ');
+        this.toast.success(`Roles actualizados: ${rolesTexto}.`);
       },
       error: (error) => this.toast.error(toApiError(error).message),
     });
@@ -1360,10 +1377,10 @@ export class AdminComponent {
       const usuario = await firstValueFrom(this.api.usuario(idUsuario));
       if (!usuario.roles.includes('OWNER')) {
         await firstValueFrom(this.api.cambiarRoles(idUsuario, [...usuario.roles, 'OWNER']));
-        this.toast.success('Rol OWNER asignado al propietario.');
+        this.toast.success('Se asignó el rol de Propietario. Ya puedes publicar tus canchas.');
       }
     } catch (error) {
-      this.toast.error(`Propietario validado, pero no se pudo asignar OWNER: ${toApiError(error).message}`);
+      this.toast.error(`Propietario validado, pero no se pudo asignar el rol de Propietario: ${toApiError(error).message}`);
     }
   }
 
