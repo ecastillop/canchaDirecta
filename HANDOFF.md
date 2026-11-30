@@ -3,6 +3,47 @@
 > Documento de continuidad. Permite retomar el proyecto **sin conversacion previa**.
 > Actualizar tras cada hito significativo.
 
+## 0. Mirada hacia adelante (corte 2026-10-28)
+
+### Estado del corte (Mejoras integrales de Experiencia, Ubicación y Operación)
+
+- **Estrategia Híbrida de Ubicación, Cercanía y Mapa Interactivo**:
+  - **Control Flag de Cercanía**: En el catálogo se agregó un switch / toggle (`¿Filtrar por cercanía a mi ubicación?`). Si está inactivo, el catálogo no calcula distancias forzadas ni muestra badges. Al activarse, calcula la distancia exacta en km de cada cancha a la ubicación elegida y permite ordenar por `"Más cercanas a mí"`.
+  - **Modal con Mapa Interactivo (Leaflet + OpenStreetMap)** (`mapa-ubicacion-modal.component.ts`):
+    - Marcador inicial situado en la ubicación estimada/actual con ícono de pin personalizado de CanchaDirecta.
+    - **Marcador arrastrable (`draggable: true`)**: Permite arrastrar el pin y soltarlo en cualquier punto de la ciudad, actualizando coordenadas y referencia en tiempo real.
+    - **Clic en el mapa**: Permite hacer clic en cualquier punto para mover el marcador instantáneamente.
+    - **Búsqueda por dirección / lugar**: Input con buscador geográfico que resuelve nombres de distritos, avenidas o calles mediante el diccionario de centroides y la API geográfica de OpenStreetMap Nominatim.
+    - **Entrada manual de coordenadas**: Inputs numéricos de Latitud y Longitud para mover el mapa a coordenadas exactas con el botón `Ir`.
+    - **Botón GPS**: Detecta la ubicación del dispositivo mediante `navigator.geolocation` y centra el mapa con el marcador allí.
+    - Al confirmar, actualiza reactivamente la ubicación en `UbicacionService` y la persiste en `localStorage`.
+- **Disponibilidad, Calendario y Franjas Horarias (Reservas y Mantenimientos)**:
+  - En `cancha-detalle.component.ts`: el método `franjasDelDia` ahora unifica tanto las franjas disponibles como las ocupadas (`dia.ocupadas`). Las horas reservadas o en mantenimiento/bloqueo ya no desaparecen de la vista diaria ni semanal; se muestran ordenadas cronológicamente con estilos atenuados y badges explícitos (`Reservada` o `Mantenimiento / Bloqueada`).
+  - En `panel-agenda.component.ts`: la construcción de la matriz semanal (`construirDias` y `horas`) ahora incluye todas las horas que tengan bloqueos o reservas registradas, garantizando que los bloqueos y reservas siempre se visualicen en la cuadrícula de la semana. `estadoDeSlot` ignora estados no vigentes (`CANCELADA`, `RECHAZADA`, `EXPIRADA`).
+- **Gestión Multi-Sede del Propietario ("Mis Espacios")**:
+  - En `panel-resumen.component.ts`: sustitución de la vista bloqueante por un Grid de Espacios ("Mis Espacios"). Los propietarios pueden ver todas sus sedes registradas, su estado (`ACTIVO`), cambiar de espacio activo con un clic (`Gestionar este espacio`), editarlo o darlo de baja.
+  - Modal flotante `+ Nuevo espacio` que permite dar de alta nuevos complejos deportivos sin salir de la pantalla, recargando `OwnerStore` y seleccionándolo automáticamente.
+- **Gestión y Limpieza de Cocheras**:
+  - En `panel-resumen.component.ts`: separación estricta mediante computed signals entre cocheras activas (`cocherasActivas`) y dadas de baja (`cocherasInactivas`).
+  - Al dar de baja una cochera, desaparece de la lista activa.
+  - Añadido bloque colapsable "Cocheras dadas de baja (historial)" para auditoría y sin botones de eliminación fallidos.
+- **Drawer de Guía Contextual en el Panel del Propietario**:
+  - Creado `panel-guia.data.ts` y actualizado `panel-layout.component.ts` con botón `[Guía]` en el topbar.
+  - Despliega un panel lateral (Drawer) animado con el paso a paso, consideraciones clave y preguntas frecuentes según la ruta activa (Resumen, Agenda, Reservas, Liquidaciones, Promociones, Métricas, Actividades).
+  - Clarificación operativa de **Liquidaciones**: documentado que el cálculo requiere reservas en estado `CONFIRMADA` o `FINALIZADA` con pago `APROBADO` y fecha dentro del rango evaluado.
+- **Rediseño Arquitectónico de Espacios (Grilla + Asistente Lateral por Fases)**:
+  - Pantalla principal `panel-resumen`: Se implementó una **tabla/grilla** limpia de espacios deportivos (`.tabla`). Muestra los encabezados de columna (`Espacio / Sede`, `Distrito y Dirección`, `Estado`, `Acciones`). Si no hay espacios, conserva sus encabezados y despliega una fila vacía con el botón para crear el primero. Cada fila cuenta con acciones claras: `Gestionar`, `Editar` y `Dar de baja`.
+  - **Asistente Lateral (Drawer) de Creación por Fases (Padre -> Hijos)**:
+    - Botón `+ Nuevo espacio` abre un panel lateral deslizante con stepper visual de 3 etapas.
+    - **Fase 1 (Espacio / Padre)**: Registro de datos de la sede (nombre, documento, distrito, dirección, referencia). Al guardar, genera el espacio y avanza.
+    - **Fase 2 (Canchas / Hijo 1)**: Registro de una o múltiples canchas vinculadas a la nueva sede (nombre, capacidad, precio/hora, descripción). Muestra la lista de canchas creadas en tiempo real.
+    - **Fase 3 (Cocheras / Hijo 2 - Opcional)**: Habilita el registro de estacionamiento si la sede lo ofrece (zona, capacidad de autos, tarifa/hora) o permite finalizar directamente.
+  - **Panel Lateral de Gestión de Espacio**: El botón `Gestionar` de cualquier fila abre un drawer dedicado con pestañas (`Canchas`, `Cocheras` e `Información de Sede`), permitiendo una administración profunda sin sobrecargar la pantalla principal.
+- **Despliegue y Base de Datos en Docker**:
+  - **Base de datos activa de desarrollo/pruebas**: El backend corre vinculado al contenedor Docker `canchadirecta-mysql-1` (puerto 3309) usando `docker compose -f compose.yml -f compose.mysql.yml up -d`. Aquí residen los usuarios de prueba creados (como `propietario01@gmail.com`, `admin@gmail.com`, `usuario01@gmail.com`) y sus espacios/canchas (`Cancha 001`, `Espacio 002`). Siempre debe levantarse con ambos archivos compose para apuntar a esta base de datos.
+  - La pantalla `panel-resumen` fue reestructurada: "Mis Espacios" permanece visible en todo momento con carga reactiva `store.init()`, mostrando el banner de sedes registradas, selección de sede activa y el grid de canchas de la sede en gestión actual, eliminando el bloqueo que mostraba forzosamente el formulario de registro.
+- Build verificado: `npm --prefix canchadirecta/frontend run build` finalizado con éxito sin errores de compilación TypeScript.
+
 ## 0. Mirada hacia adelante (corte 2026-10-18)
 
 ### Estado del corte
