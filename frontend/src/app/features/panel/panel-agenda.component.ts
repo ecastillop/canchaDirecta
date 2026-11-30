@@ -693,25 +693,47 @@ export class PanelAgendaComponent implements OnInit {
       const fecha = sumarDias(inicio, indice);
       const partes = partesDeFecha(fecha);
       const delDia = agenda.filter((horario) => horario.diaSemana === partes.indice + 1);
-      const franjas: FranjaSemana[] = [];
+      const minutosSet = new Set<number>();
       for (const horario of delDia) {
         let minuto = minutosDe(horario.horaInicio);
         const fin = minutosDe(horario.horaFin);
         while (minuto + 60 <= fin) {
-          franjas.push({
-            hora: horaDeMinutos(minuto),
-            estado: this.estadoDeSlot(fecha, minuto, bloqueos, reservas, ahora),
-          });
+          minutosSet.add(minuto);
           minuto += 60;
         }
       }
+      // Incluir horas con bloqueos o reservas en esta fecha específica
+      for (const b of bloqueos) {
+        const dInicio = new Date(b.inicio);
+        const fStr = dInicio.toLocaleDateString('en-CA', { timeZone: 'America/Lima' });
+        if (fStr === fecha) {
+          const hStr = dInicio.toLocaleTimeString('en-GB', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit' });
+          minutosSet.add(minutosDe(hStr));
+        }
+      }
+      for (const r of reservas) {
+        const dInicio = new Date(r.inicio);
+        const fStr = dInicio.toLocaleDateString('en-CA', { timeZone: 'America/Lima' });
+        if (fStr === fecha) {
+          const hStr = dInicio.toLocaleTimeString('en-GB', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit' });
+          minutosSet.add(minutosDe(hStr));
+        }
+      }
+
+      const franjas: FranjaSemana[] = [...minutosSet]
+        .sort((a, b) => a - b)
+        .map((minuto) => ({
+          hora: horaDeMinutos(minuto),
+          estado: this.estadoDeSlot(fecha, minuto, bloqueos, reservas, ahora),
+        }));
+
       return {
         fecha,
         corta: DIAS_CORTOS[partes.indice],
         larga: `${DIAS[partes.indice + 1]} ${partes.numero} de ${MESES_LARGOS[partes.mes]}`,
         numero: partes.numero,
         esHoy: fecha === hoy,
-        cerrado: agenda.length > 0 && delDia.length === 0,
+        cerrado: agenda.length > 0 && delDia.length === 0 && franjas.length === 0,
         franjas,
       };
     });
@@ -731,7 +753,10 @@ export class PanelAgendaComponent implements OnInit {
     if (bloqueos.some(solapa)) {
       return 'bloqueada';
     }
-    if (reservas.some(solapa)) {
+    const reservasVigentes = reservas.filter(
+      (r) => r.estado !== 'CANCELADA' && r.estado !== 'RECHAZADA' && r.estado !== 'EXPIRADA',
+    );
+    if (reservasVigentes.some(solapa)) {
       return 'reservada';
     }
     return fin <= ahora ? 'pasado' : 'libre';
