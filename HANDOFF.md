@@ -788,3 +788,13 @@ parcial/no-show (L-12) y excepciones de agenda por fecha (L-13).
 variables de `.env` en el entorno y ejecutar `backend\mvnw.cmd -B test`. Si se ejecuta Maven
 desde `backend`, el fork de Surefire no ve el `.env` de la raiz y la app no arranca (error de
 `mp.jwt.verify.publickey.location`).
+
+## Corte 2026-11-29 - Publicacion de la rama `feature/ux-ubicacion-gestion`
+
+- Se publico en GitHub la rama `feature/ux-ubicacion-gestion` con el bloque del 2026-10-28
+  (geolocalizacion y mapa, reservas, panel multi-sede, layouts y guia de levantamiento).
+- Se incorporo solo `4e1e383` (ADR-005). `cad8ea6` (silenciar console logs) queda fuera
+  por decision del usuario.
+- PR pendiente: https://github.com/ecastillop/canchaDirecta/pull/new/feature/ux-ubicacion-gestion
+- Verificado en local: frontend http://localhost:8083 (imagen con los cambios) y
+  `GET /api/v1/canchas` responde 200 con datos.
