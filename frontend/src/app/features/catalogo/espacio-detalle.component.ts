@@ -173,6 +173,40 @@ const FOTO_FALLBACK =
               }
             </section>
 
+            <section class="bloque normas-espacio">
+              <h2 class="seccion">Normas del espacio</h2>
+              <ul class="normas-lista cd-small cd-muted">
+                <li>
+                  <span class="norma-icono" aria-hidden="true">⏱</span>
+                  <div>
+                    <strong>Tolerancia y horarios:</strong>
+                    Se otorga hasta 15 minutos de tolerancia para el inicio del turno. Al finalizar, la franja debe quedar libre puntualmente.
+                  </div>
+                </li>
+                <li>
+                  <span class="norma-icono" aria-hidden="true">👟</span>
+                  <div>
+                    <strong>Calzado deportivo:</strong>
+                    Uso obligatorio de calzado adecuado para césped sintético o losa. No se permite calzado con toperoles de aluminio.
+                  </div>
+                </li>
+                <li>
+                  <span class="norma-icono" aria-hidden="true">🔄</span>
+                  <div>
+                    <strong>Cancelaciones y reprogramación:</strong>
+                    Cancelación gratuita o reprogramación con hasta 2 horas de anticipación a la franja contratada.
+                  </div>
+                </li>
+                <li>
+                  <span class="norma-icono" aria-hidden="true">🚭</span>
+                  <div>
+                    <strong>Convivencia:</strong>
+                    Prohibido fumar e ingerir bebidas alcohólicas dentro de las áreas de juego. Cuidar las instalaciones comunes.
+                  </div>
+                </li>
+              </ul>
+            </section>
+
             <section class="bloque" aria-labelledby="canchas-titulo">
               <h2 id="canchas-titulo" class="seccion">Canchas del espacio</h2>
               @if (e.canchas.length === 0) {
@@ -486,6 +520,33 @@ const FOTO_FALLBACK =
       border-radius: 50%;
       background: var(--cd-color-accent);
       color: var(--cd-color-primary);
+    }
+    .normas-lista {
+      display: grid;
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .normas-lista li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--cd-color-border);
+      border-radius: var(--cd-radius-md);
+      background: var(--cd-color-surface);
+      line-height: 1.5;
+    }
+    .norma-icono {
+      font-size: 18px;
+      flex-shrink: 0;
+      line-height: 1.2;
+    }
+    .normas-lista strong {
+      color: var(--cd-color-text);
+      display: inline;
+      margin-right: 4px;
     }
     .grid-canchas {
       display: grid;

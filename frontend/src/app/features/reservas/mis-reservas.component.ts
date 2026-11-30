@@ -234,7 +234,15 @@ export class MisReservasComponent implements OnInit {
   }
 
   protected etiquetaEstado(estado: EstadoReserva): string {
-    return estado.charAt(0) + estado.slice(1).toLowerCase();
+    const nombres: Record<EstadoReserva, string> = {
+      PENDIENTE: 'Pendiente de confirmación',
+      CONFIRMADA: 'Confirmada',
+      FINALIZADA: 'Finalizada',
+      CANCELADA: 'Cancelada',
+      RECHAZADA: 'Rechazada',
+      EXPIRADA: 'Venció el plazo de pago',
+    };
+    return nombres[estado] ?? (estado.charAt(0) + estado.slice(1).toLowerCase());
   }
 
   protected puedeCancelar(reserva: Reserva): boolean {

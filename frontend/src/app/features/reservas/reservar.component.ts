@@ -74,7 +74,7 @@ import { CdSkeletonComponent } from '../../shared/ui/skeleton/cd-skeleton.compon
               </div>
             </dl>
             <p class="cd-xs cd-muted">
-              Descuentos por promoción se calculan al confirmar. Pago simulado: no se cobra dinero real.
+              Descuentos por promoción se calculan al confirmar. Entorno de demostración: no se cobra dinero real.
             </p>
           </section>
 
@@ -305,7 +305,12 @@ export class ReservarComponent implements OnInit {
           this.enviando.set(false);
         },
         error: (error) => {
-          this.error.set(toApiError(error).message);
+          const apiError = toApiError(error);
+          if (apiError.status === 409 || apiError.code === 'FRANJA_NO_DISPONIBLE' || apiError.code === 'CONFLICTO') {
+            this.error.set('Ese horario acaba de ocuparse. Elige otra franja.');
+          } else {
+            this.error.set(apiError.message);
+          }
           this.enviando.set(false);
         },
       });

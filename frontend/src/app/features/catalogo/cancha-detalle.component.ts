@@ -451,24 +451,40 @@ interface DiaSemana {
                 <p class="cd-small cd-field__error">{{ errorSemana() }}</p>
                 <button cdButton variant="secondary" size="sm" type="button" (click)="recargarSemana()">Reintentar</button>
               } @else if (diaSeleccionado(); as dia) {
-                @if (dia.franjas.length) {
-                  <p class="cd-small cd-muted franjas__titulo">
-                    Horarios del {{ dia.larga }} · {{ textoCupos(dia.franjas.length) }}
-                  </p>
-                  @for (franja of dia.franjas; track franja.inicio) {
-                    <button
-                      type="button"
-                      class="franja"
-                      [class.franja--activa]="seleccionada()?.inicio === franja.inicio"
-                      [attr.aria-pressed]="seleccionada()?.inicio === franja.inicio"
-                      (click)="seleccionada.set(franja)"
-                    >
-                      <span>{{ hora(franja.inicio) }} - {{ hora(franja.fin) }}</span>
-                      <strong>{{ franja.precio | currency: 'PEN' : 'symbol-narrow' : '1.2-2' }}</strong>
-                    </button>
+                @if (franjasDelDia(dia); as items) {
+                  @if (items.length) {
+                    <p class="cd-small cd-muted franjas__titulo">
+                      Horarios del {{ dia.larga }} · {{ textoCupos(dia.franjas.length) }}
+                    </p>
+                    @for (item of items; track item.inicio) {
+                      @if (item.estado === 'LIBRE' && item.franjaOriginal) {
+                        <button
+                          type="button"
+                          class="franja"
+                          [class.franja--activa]="seleccionada()?.inicio === item.inicio"
+                          [attr.aria-pressed]="seleccionada()?.inicio === item.inicio"
+                          (click)="seleccionada.set(item.franjaOriginal)"
+                        >
+                          <span>{{ hora(item.inicio) }} - {{ hora(item.fin) }}</span>
+                          <strong>{{ item.precio | currency: 'PEN' : 'symbol-narrow' : '1.2-2' }}</strong>
+                        </button>
+                      } @else {
+                        <div
+                          class="franja franja--deshabilitada"
+                          [class.franja--bloqueada]="item.estado === 'BLOQUEADA'"
+                          [class.franja--reservada]="item.estado === 'RESERVADA'"
+                          [attr.aria-label]="(item.estado === 'BLOQUEADA' ? 'Bloqueada por mantenimiento: ' : 'Reservada: ') + hora(item.inicio) + ' a ' + hora(item.fin)"
+                        >
+                          <span>{{ hora(item.inicio) }} - {{ hora(item.fin) }}</span>
+                          <span class="franja__badge">
+                            {{ item.estado === 'BLOQUEADA' ? 'Mantenimiento' : 'Reservada' }}
+                          </span>
+                        </div>
+                      }
+                    }
+                  } @else {
+                    <p class="cd-small cd-muted">No hay horarios disponibles ese día. Elige otro del calendario.</p>
                   }
-                } @else {
-                  <p class="cd-small cd-muted">No hay franjas libres ese día. Elige otro del calendario.</p>
                 }
               } @else {
                 <p class="cd-small cd-muted">Elige un día para ver sus horarios.</p>
@@ -629,6 +645,34 @@ interface DiaSemana {
     .franja--activa {
       border-color: var(--cd-color-accent-strong);
       background: color-mix(in srgb, var(--cd-color-accent) 14%, transparent);
+    }
+    .franja--deshabilitada {
+      cursor: not-allowed;
+      opacity: 0.8;
+      background: var(--cd-color-surface-alt);
+    }
+    .franja--deshabilitada:hover {
+      border-color: var(--cd-color-border);
+    }
+    .franja--reservada {
+      border-left: 3px solid var(--cd-color-info, #0284c7);
+    }
+    .franja--bloqueada {
+      border-left: 3px solid var(--cd-color-warning, #d97706);
+    }
+    .franja__badge {
+      padding: 3px 8px;
+      border-radius: var(--cd-radius-sm);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .franja--reservada .franja__badge {
+      background: var(--cd-color-info-soft, #e0f2fe);
+      color: var(--cd-color-info, #0284c7);
+    }
+    .franja--bloqueada .franja__badge {
+      background: var(--cd-color-warning-soft, #fef3c7);
+      color: var(--cd-color-warning, #d97706);
     }
     .resumen {
       padding: var(--cd-space-2);
@@ -1686,9 +1730,48 @@ export class CanchaDetalleComponent implements OnInit {
       for (const franja of dia.franjas) {
         horas.add(this.hora(franja.inicio));
       }
+      for (const ocupada of dia.ocupadas) {
+        horas.add(this.hora(ocupada.inicio));
+      }
     }
     return [...horas].sort();
   });
+
+  protected franjasDelDia(dia: DiaSemana): Array<{
+    inicio: string;
+    fin: string;
+    precio: number | null;
+    estado: 'LIBRE' | 'RESERVADA' | 'BLOQUEADA';
+    franjaOriginal: FranjaDisponible | null;
+  }> {
+    const items: Array<{
+      inicio: string;
+      fin: string;
+      precio: number | null;
+      estado: 'LIBRE' | 'RESERVADA' | 'BLOQUEADA';
+      franjaOriginal: FranjaDisponible | null;
+    }> = [];
+
+    for (const f of dia.franjas) {
+      items.push({
+        inicio: f.inicio,
+        fin: f.fin,
+        precio: f.precio,
+        estado: 'LIBRE',
+        franjaOriginal: f,
+      });
+    }
+    for (const o of dia.ocupadas) {
+      items.push({
+        inicio: o.inicio,
+        fin: o.fin,
+        precio: null,
+        estado: o.estado,
+        franjaOriginal: null,
+      });
+    }
+    return items.sort((a, b) => new Date(a.inicio).getTime() - new Date(b.inicio).getTime());
+  }
   protected readonly fotoActual = computed(() => {
     const fotos = this.cancha()?.fotos ?? [];
     return fotos[this.indiceFoto()] ?? fotos[0] ?? null;
