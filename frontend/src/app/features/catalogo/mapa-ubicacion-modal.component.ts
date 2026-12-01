@@ -357,7 +357,7 @@ export class MapaUbicacionModalComponent implements AfterViewInit, OnDestroy {
       zoomControl: true,
     }).setView([this.latitudActual, this.longitudActual], 15);
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    L.tileLayer('/osm/tiles/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '© OpenStreetMap contributors',
     }).addTo(this.map);
@@ -445,7 +445,7 @@ export class MapaUbicacionModalComponent implements AfterViewInit, OnDestroy {
 
     // 2. Búsqueda mediante Nominatim OpenStreetMap (acotado a Lima, Perú)
     try {
-      const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=pe&viewbox=-77.30,-11.70,-76.75,-12.35&bounded=1&q=${encodeURIComponent(
+      const url = `/osm/search?format=json&countrycodes=pe&viewbox=-77.30,-11.70,-76.75,-12.35&bounded=1&q=${encodeURIComponent(
         q + ', Lima',
       )}`;
       const res = await fetch(url, { headers: { 'Accept-Language': 'es' } });

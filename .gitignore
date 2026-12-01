@@ -35,3 +35,7 @@ yarn-error.log*
 **/uploads/
 **/*.log
 docs/evidencias/ui/*.tmp
+
+# Datos y respaldos locales (no versionar)
+docs/final/*.sql
+docs/final/_backup*
