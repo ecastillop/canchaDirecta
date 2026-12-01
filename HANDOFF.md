@@ -798,3 +798,156 @@ desde `backend`, el fork de Surefire no ve el `.env` de la raiz y la app no arra
 - PR pendiente: https://github.com/ecastillop/canchaDirecta/pull/new/feature/ux-ubicacion-gestion
 - Verificado en local: frontend http://localhost:8083 (imagen con los cambios) y
   `GET /api/v1/canchas` responde 200 con datos.
+
+## Corte 2026-11-30 - Ampliacion del manual tecnico con contratos Swagger
+
+- Generado `docs/final/Manual_Tecnico_CanchaDirectaFC_v2.docx` (92 paginas) a partir del
+  original, que queda intacto.
+- Fuentes: OpenAPI 3.1 real (`http://localhost:8089/q/openapi`, 124 operaciones, 116
+  esquemas) y `docs/CONTRATOS_API_FRONTEND.md` (99 fichas con casos de uso).
+- Nuevas secciones: 6.2 convenciones del contrato, 6.3 fichas de las 124 operaciones,
+  6.4 esquemas DTO (+ `TokenResponse` y `PerfilUsuario` elaborados a partir del catalogo
+  interno), 6.5 catalogo de errores y trazabilidad, 6.6 seguridad (renumerada), Anexo A
+  (tabla completa) y Anexo B (matriz de permisos por rol). Indice actualizado.
+- Incoherencias corregidas: el cuerpo decia 37 endpoints y el contrato real expone 124;
+  se sustituyeron parametros `{id}` por los nombres reales del OpenAPI.
+- Verificado con exportacion a PDF (Word): 92 paginas, 15.985 palabras, 346 tablas,
+  124 fichas, 0 restos de Markdown ni mojibake.
+- Pendiente: `docs/final/` no esta versionado en git; decidir si se agrega al repositorio.
+
+## Corte 2026-11-30 - Carga de la data actualizada en la BD local
+
+- Origen: `docs/final/canchadirecta_actualizado.sql` (dump completo, 45 tablas).
+- Destino: MySQL local `127.0.0.1:3306`, base `canchadirecta`.
+- Estrategia: solo data. Se cargo el dump en una base temporal (`canchadirecta_import`)
+  para comparar y luego se aplico un upsert (`INSERT ... ON DUPLICATE KEY UPDATE`) tabla a
+  tabla, sin DROP/CREATE/TRUNCATE y sin tocar `flyway_schema_history`.
+- Comprobado antes de aplicar: la BD local era subconjunto del dump (0 filas locales
+  exclusivas), por lo que no se perdio informacion.
+- Respaldo previo: `docs/final/_backup_canchadirecta_pre-import.sql`.
+- Verificado despues: las 45 tablas coinciden fila a fila con el dump (`EXCEPT` en ambos
+  sentidos = 0), incluidos los timestamps con `DEFAULT CURRENT_TIMESTAMP`.
+- Volumen resultante: 103 establecimientos, 137 canchas, 118 horarios, 220 usuarios,
+  789 reservas, 716 pagos, 5 liquidaciones, 14 actividades.
+- Huecos detectados para una siguiente iteracion: 117 de 137 canchas sin horario,
+  direcciones repetidas (23 valores distintos para 103 establecimientos) y registros
+  sinteticos de pruebas (`Complejo E2E ...`). No existen columnas de latitud/longitud:
+  el frontend resuelve cercania con centroides por distrito.
+- Nota: el backend nativo en :8080 esta caido por `mp.jwt.verify.publickey.location`
+  (arrancado sin el `.env`); el backend Docker (:8089) usa la base del contenedor
+  (puerto 3309), que no se actualizo con esta carga.
+
+## Corte 2026-11-30 - Backend nativo corregido y validacion end-to-end
+
+- Causa del fallo: el dev server arrancaba sin las variables del `.env`
+  (`mp.jwt.verify.publickey.location` vacia) y con JDK 17 en el PATH aunque el codigo
+  esta compilado para 21.
+- Solucion aplicada: `mvn -DskipTests package` con `JAVA_HOME` apuntando a jdk-21.0.2 y
+  ejecucion del artefacto `backend/target/quarkus-app/quarkus-run.jar` con las variables
+  del `.env` cargadas en el proceso. Puerto 8088 (el de `application.properties`).
+- Flyway valido 18 migraciones y confirmo el esquema al dia contra la BD local (3306).
+- Validado: `/q/health/ready` 200; `/api/v1/canchas` responde 50 por pagina con datos del
+  dump (Complejo La Bombonera); login `cliente.dev@canchadirecta.pe` / `12345678` OK;
+  Swagger en `/q/swagger-ui` 200.
+- Frontend en desarrollo en :4200 (`npm start`, proxy `/api` -> 8088) sirve el catalogo con
+  132 espacios visibles (de 137 canchas en BD; las demas quedan fuera por filtros/estado).
+- Comandos reproducibles: `JAVA_HOME=<jdk-21>` + cargar `.env` + `mvn -B -DskipTests package`
+  + `java -jar target/quarkus-app/quarkus-run.jar`. Evitar `quarkus:dev` sin TTY: su consola
+  interactiva queda bloqueada esperando la respuesta de telemetria.
+
+## Corte 2026-11-30 - Data cargada en la BD del contenedor (entorno Docker 8083)
+
+- Confirmado que el entorno objetivo es Docker: `frontend :8083`, `backend :8089`,
+  `mysql :3309` (servicio `mysql` del compose), los tres healthy.
+- La base del contenedor estaba practicamente vacia (1 cancha, 2 establecimientos, 1 reserva,
+  4 usuarios): por eso la UI no mostraba la data aunque la BD local 3306 ya estuviera cargada.
+- Esquema del contenedor y del dump: identicos (264 columnas, 0 diferencias).
+- Carga: dump a `canchadirecta_import` dentro del contenedor y upsert
+  (`INSERT ... ON DUPLICATE KEY UPDATE`) sobre las 44 tablas, sin DDL y sin
+  `flyway_schema_history`. Misma exclusion de columnas generadas corregida.
+- Resultado en el contenedor: 138 canchas, 105 establecimientos, 789 reservas, 716 pagos,
+  224 usuarios, 118 horarios. Sobran 1 cancha y 2 establecimientos respecto al dump: son
+  registros previos del contenedor que no estaban en el dump y se conservaron a proposito.
+- Validado: `/q/health/ready` 200, `/api/v1/canchas` 50 por pagina con datos del dump,
+  login `cliente.dev@canchadirecta.pe` / `12345678` OK, proxy `/api` de :8083 200 y captura
+  de `/canchas` con 133 espacios.
+- Se detuvieron las instancias nativas de apoyo (:8088 backend, :4200 ng serve) para dejar
+  solo el stack Docker.
+
+## Corte 2026-11-30 - Mapa accesible desde el dev tunnel (proxy de mismo origen)
+
+- Sintoma: por el enlace `*.devtunnels.ms` el mapa mostraba "access blocked"; en localhost
+  funcionaba. El origen no era el tunel ni CORS, sino las politicas de uso de OpenStreetMap
+  (teselas y Nominatim), que reciben el Referer/UA del cliente.
+- Solucion: el frontend ya no llama a OSM directamente. Nginx del contenedor expone
+  `/osm/tiles/` y `/osm/search`, hace `proxy_pass` a `tile.openstreetmap.org` y
+  `nominatim.openstreetmap.org` con `User-Agent` identificable, sin `Referer`, y con
+  `proxy_cache` (7 dias teselas, 1 hora geocoding).
+- Cambios: `frontend/nginx.conf` (proxy_cache_path + locations) y
+  `frontend/src/app/features/catalogo/mapa-ubicacion-modal.component.ts` (rutas relativas).
+- Rebuild de la imagen `canchadirecta/frontend:0.1.0` y recreacion del contenedor.
+- Verificado: `/osm/tiles/15/9371/17488.png` 200 image/png (36 KB);
+  `/osm/search?q=miraflores` 200 JSON; bundle nuevo `main-EFMEDV5H.js` con `/osm/tiles/` y
+  sin referencias directas a OSM; catalogo con 133 espacios intacto.
+- Pendiente de confirmar por el usuario desde el tunnel. Si el bloqueo persistiera, seria
+  por IP del proveedor y la alternativa es cambiar de proveedor de teselas (p. ej. CARTO).
+
+## Corte 2026-11-30 - Manual v2 alineado con el codigo (JWT, paginacion, Swagger)
+
+- Se corrigieron solo los apartados 6.2.1, 6.2.2 y 6.2.4 del manual v2; formato y estructura
+  intactos, sin historiales de cambios.
+- JWT verificado: HS256 con JWK oct de 32 bytes (`scripts/jwt-key-bootstrap.ps1`), firma y
+  validacion con `smallrye.jwt.sign.key.location` / `mp.jwt.verify.publickey.location`,
+  emisor `canchadirecta`, access 1800 s, refresh opaco de 48 bytes con SHA-256 en
+  `sesion_refresh` y 30 dias, rotacion en `/auth/refresh` y revocacion por `ver` contra
+  `usuario.token_version` (`TokenRevocadoFilter`, 401 `UNAUTHENTICATED`).
+- Paginacion corregida: solo `GET /api/v1/canchas` pagina con `limite` (1-100, defecto 50) y
+  `desplazamiento`, devolviendo `X-Total-Count` con `Access-Control-Expose-Headers`; el
+  frontend (`venues.api.ts`, `catalogo.component.ts`) calcula `(pagina-1)*limite`. El resto de
+  listados solo aceptan `limite` y no informan del total (el manual decia lo contrario).
+- Swagger: `/q/openapi` (YAML; JSON con `Accept: application/json`) y `/q/swagger-ui/`,
+  segun `application.properties` (45-51).
+- Resultado: 93 paginas; PDF regenerado junto al docx.
+
+## Corte 2026-11-30 - Fotografias por cancha (3 por cancha, Pexels)
+
+- Tabla: `foto_cancha` (id_foto PK, id_cancha FK, url varchar(500), orden, principal,
+  id_cancha_principal GENERATED = `case when principal=1 then id_cancha end`, UNIQUE(id_cancha,orden)
+  y UNIQUE(id_cancha_principal)).
+- Clasificacion por nombre, descripcion, deporte asignado, superficie y caracteristicas:
+  futbol 129, futsal 3, basquet 1, voley 1, tenis 1, padel 2, fronton 1.
+- 23 URLs de Pexels verificadas (HTTP 200, image/jpeg) y revisadas visualmente en un contact
+  sheet; se descarto Picsum por completo.
+- Resultado en la BD del contenedor: 414 fotos, 138 canchas, 1 principal y 2 secundarias por
+  cancha, orden 1-2-3, sin duplicados internos.
+- Script idempotente (diff por cancha; re-ejecucion = 0 cambios) y transaccional
+  (DELETE+INSERT con FK checks off dentro de START TRANSACTION/COMMIT).
+- Validado en la UI: `/canchas/4` muestra las tres fotos de voley de arena.
+
+## Corte 2026-11-30 - Depuracion de datos, servicios y actividades
+
+- Coordenadas: no existen columnas latitud/longitud en `establecimiento`, `cancha` ni `distrito`;
+  el frontend (`ubicacion.service.ts`, `COORDENADAS_DISTRITOS`) resuelve la cercania con
+  centroides por distrito y la tabla `distrito` tiene los mismos 19 distritos, por lo que el
+  filtro por coordenadas/GPS dispone de datos para todos. No se altero la estructura.
+- Nombres depurados: 99 establecimientos y 127 canchas sin sufijos numericos (0 restantes).
+  Los genericos se renombraron como "Complejo Deportivo <Distrito>" o "Cancha de <Deporte>",
+  con sufijo corto solo cuando habia colision.
+- Servicios: a las 100 canchas con reservas se les garantizo 3 servicios coherentes con el
+  deporte (Alquiler de balon, Vestuarios, Duchas, Estacionamiento, Graderias, Arbitraje,
+  Cercado perimetral, Iluminacion nocturna), sin tocar las caracteristicas de superficie.
+  224 inserciones; 0 canchas con reservas por debajo de 3.
+- Actividades: 2 nuevas (id 24 y 25) en los complejos 1 y 2, ACTIVA y con fechas futuras.
+- Todo en una transaccion; idempotente por comprobacion de duplicados.
+
+## Corte 2026-11-30 - Latencia: fotos de Pexels optimizadas
+
+- Medido: API `/canchas` 26-84 ms, detalle 15-29 ms, SPA 26 ms, CPU de contenedores <1 % y
+  backend 380 MB. El backend no era el cuello de botella.
+- Causa: las fotos se servian a tamano original (2-4,8 MB). Un catalogo de 50 tarjetas podia
+  descargar ~150 MB.
+- Correccion: las 414 URLs de `foto_cancha` llevan ahora
+  `?auto=compress&cs=tinysrgb&w=1000&h=700&fit=crop` (132 KB frente a 3 MB por imagen, 23x menos).
+  Las tarjetas ya usaban `loading="lazy"`.
+- Pendiente de valorar: la latencia del dev tunnel (`*.devtunnels.ms`) no se puede medir desde
+  el host; si persiste, probar en local o con otro tunel.
