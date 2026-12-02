@@ -72,9 +72,11 @@
   probable origen en datos/harness de prueba (fecha local metida como UTC) o version anterior.
   Pendiente: test de regresion con reloj fijo en el borde 2 h y unificar la politica en el
   frontend (hoy hardcodea 2 h; `reserva-detalle` mezcla `toISOString` UTC con `getHours()` local).
-- **Documentos finales (AP3)**: `docs/final/AP3-Canchas Deportivas.docx` incluye al final la
-  seccion **Anexos** (Anexo A Manual de Usuario, B Manual Tecnico, C Casos de Prueba) con
-  hipervinculos relativos a los archivos de la misma carpeta. Validado abriendo con Word.
+- **Documentos finales (AP3)**: el informe final es `docs/final/Final-Canchas Deportivas.docx`
+  (antes `AP3-Canchas Deportivas.docx`) e incluye al final la seccion **Anexos** (Anexo A
+  Manual de Usuario, B Manual Tecnico, C Casos de Prueba) con **hipervinculos de destino
+  relativo** (solo el nombre del archivo, misma carpeta). Verificado en Word: `Address`
+  = nombre del archivo, sin `file:///`.
 
 
 ## 0. Mirada hacia adelante (corte 2026-10-28)
