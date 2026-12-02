@@ -35,16 +35,32 @@ export class OwnerStore {
     return estado === 'VALIDADO' || estado === 'APROBADO' || this.auth.isAdmin();
   });
 
-  async init(): Promise<void> {
+  private initPromise: Promise<void> | null = null;
+
+  /**
+   * Inicializa el estado una sola vez (peticiones concurrentes comparten la misma
+   * promesa). Evita cargas duplicadas si varios componentes del panel lo invocan.
+   */
+  init(): Promise<void> {
+    this.initPromise ??= this.ejecutarInit().finally(() => {
+      this.initPromise = null;
+    });
+    return this.initPromise;
+  }
+
+  private async ejecutarInit(): Promise<void> {
     this._cargando.set(true);
     try {
-      this._solicitud.set(await firstValueFrom(this.propietarios.miSolicitud()));
-    } catch {
-      this._solicitud.set(null);
+      try {
+        this._solicitud.set(await firstValueFrom(this.propietarios.miSolicitud()));
+      } catch {
+        this._solicitud.set(null);
+      }
+      await this.recargarEstablecimientos();
+      await this.cargarCanchas();
+    } finally {
+      this._cargando.set(false);
     }
-    await this.recargarEstablecimientos();
-    this._cargando.set(false);
-    await this.cargarCanchas();
   }
 
   /** Refresca el listado propio y corrige el establecimiento activo si ya no existe. */

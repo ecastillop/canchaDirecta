@@ -18,5 +18,6 @@ public interface ReservasUseCase {
      */
     Reserva modificar(Long idUsuario, Long idReserva, Instant inicio, Instant fin);
 
-    List<Reserva> listarMias(Long idUsuario, int limite);
+    List<pe.com.canchadirecta.bookings.application.dto.ReservaConCancha> listarMias(
+            Long idUsuario, int limite);
 }

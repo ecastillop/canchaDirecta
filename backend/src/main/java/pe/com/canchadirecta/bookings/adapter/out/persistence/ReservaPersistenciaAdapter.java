@@ -285,19 +285,45 @@ public class ReservaPersistenciaAdapter implements ReservaRepositorio {
     }
 
     @Override
-    public List<Reserva> listarPorUsuario(Long idUsuario, int limite) {
+    public List<pe.com.canchadirecta.bookings.application.dto.ReservaConCancha> listarPorUsuario(
+            Long idUsuario, int limite) {
+        // El nombre de la cancha viaja en la misma consulta (columna 11) para que el cliente
+        // no tenga que pedir el detalle de cada cancha solo para mostrarlo.
         List<?> filas = em.createNativeQuery(
-                        "SELECT " + COLUMNAS_RESERVA + RESERVA_CON_COCHERA
+                        "SELECT " + COLUMNAS_RESERVA + ", c.nombre" + RESERVA_CON_COCHERA
+                                + " JOIN cancha c ON c.id_cancha = r.id_cancha"
                                 + " WHERE r.id_usuario = :idUsuario ORDER BY r.inicio DESC")
                 .setParameter("idUsuario", idUsuario.intValue())
                 .setMaxResults(Math.max(1, Math.min(limite, 100)))
                 .getResultList();
 
-        List<Reserva> reservas = new ArrayList<>(filas.size());
+        List<pe.com.canchadirecta.bookings.application.dto.ReservaConCancha> reservas =
+                new ArrayList<>(filas.size());
         for (Object fila : filas) {
-            reservas.add(aReserva((Object[]) fila));
+            Object[] columnas = (Object[]) fila;
+            reservas.add(new pe.com.canchadirecta.bookings.application.dto.ReservaConCancha(
+                    aReserva(columnas), (String) columnas[11]));
         }
         return reservas;
+    }
+
+    @Override
+    public Optional<pe.com.canchadirecta.bookings.application.dto.DatosNotificacion> datosNotificacion(
+            Long idReserva) {
+        List<?> filas = em.createNativeQuery(
+                        "SELECT u.correo, c.nombre FROM reserva r "
+                                + "JOIN usuario u ON u.id_usuario = r.id_usuario "
+                                + "JOIN cancha c ON c.id_cancha = r.id_cancha "
+                                + "WHERE r.id_reserva = :id")
+                .setParameter("id", idReserva)
+                .setMaxResults(1)
+                .getResultList();
+        if (filas.isEmpty()) {
+            return Optional.empty();
+        }
+        Object[] f = (Object[]) filas.get(0);
+        return Optional.of(new pe.com.canchadirecta.bookings.application.dto.DatosNotificacion(
+                (String) f[0], (String) f[1]));
     }
 
     @Override

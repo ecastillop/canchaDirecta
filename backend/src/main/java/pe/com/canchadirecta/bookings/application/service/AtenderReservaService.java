@@ -8,6 +8,7 @@ import pe.com.canchadirecta.bookings.application.port.in.AtenderReservaUseCase;
 import pe.com.canchadirecta.bookings.application.port.out.ReservaRepositorio;
 import pe.com.canchadirecta.bookings.domain.model.Reserva;
 import pe.com.canchadirecta.shared.application.port.out.AvisosUsuario;
+import pe.com.canchadirecta.shared.application.port.out.NotificadorCorreo;
 import pe.com.canchadirecta.shared.application.port.out.PoliticaReembolso;
 import pe.com.canchadirecta.shared.application.port.out.Reloj;
 import pe.com.canchadirecta.shared.domain.DomainException;
@@ -43,14 +44,16 @@ public class AtenderReservaService implements AtenderReservaUseCase {
     private final PoliticaReembolso reembolsos;
     private final Reloj reloj;
     private final AvisosUsuario avisos;
+    private final NotificadorCorreo notificador;
 
     @Inject
     public AtenderReservaService(ReservaRepositorio reservas, PoliticaReembolso reembolsos, Reloj reloj,
-                                 AvisosUsuario avisos) {
+                                 AvisosUsuario avisos, NotificadorCorreo notificador) {
         this.reservas = reservas;
         this.reembolsos = reembolsos;
         this.reloj = reloj;
         this.avisos = avisos;
+        this.notificador = notificador;
     }
 
     @Override
@@ -67,6 +70,9 @@ public class AtenderReservaService implements AtenderReservaUseCase {
                 "Confirmada por el propietario");
         avisos.avisar(pendiente.idUsuario(), "Reserva confirmada",
                 "Tu reserva #" + idReserva + " fue confirmada por el establecimiento.");
+        reservas.datosNotificacion(idReserva).ifPresent(datos -> notificador.reservaConfirmada(
+                datos.correo(), idReserva, datos.canchaNombre(),
+                pendiente.franja().inicio(), pendiente.franja().fin()));
         return conEstado(pendiente, Reserva.Estado.CONFIRMADA);
     }
 
@@ -78,6 +84,9 @@ public class AtenderReservaService implements AtenderReservaUseCase {
                 "Confirmada por administracion");
         avisos.avisar(pendiente.idUsuario(), "Reserva confirmada",
                 "Tu reserva #" + idReserva + " fue confirmada por la plataforma.");
+        reservas.datosNotificacion(idReserva).ifPresent(datos -> notificador.reservaConfirmada(
+                datos.correo(), idReserva, datos.canchaNombre(),
+                pendiente.franja().inicio(), pendiente.franja().fin()));
         return conEstado(pendiente, Reserva.Estado.CONFIRMADA);
     }
 

@@ -285,7 +285,7 @@ interface DiaSemana {
                 <div class="calendario__scroll">
                   <table class="calendario__tabla">
                     <caption class="cd-visually-hidden">
-                      Disponibilidad de la cancha por hora y día de la semana
+                      Disponibilidad de la cancha por franja y día de la semana
                     </caption>
                     <thead>
                       <tr>
@@ -312,10 +312,10 @@ interface DiaSemana {
                                   type="button"
                                   class="celda celda--libre"
                                   [class.celda--activa]="seleccionada()?.inicio === franja.inicio"
-                                  [attr.aria-label]="dia.larga + ' a las ' + hora + ', ' + (franja.precio | currency: 'PEN' : 'symbol-narrow' : '1.2-2')"
+                                  [attr.aria-label]="dia.larga + ' a las ' + hora + ', ' + (precioFranja(franja.precio) | currency: 'PEN' : 'symbol-narrow' : '1.2-2')"
                                   (click)="seleccionarCelda(dia, franja)"
                                 >
-                                  {{ franja.precio | currency: 'PEN' : 'symbol-narrow' : '1.0-0' }}
+                                  {{ precioFranja(franja.precio) | currency: 'PEN' : 'symbol-narrow' : '1.0-0' }}
                                 </button>
                               </td>
                             } @else {
@@ -466,7 +466,7 @@ interface DiaSemana {
                           (click)="seleccionada.set(item.franjaOriginal)"
                         >
                           <span>{{ hora(item.inicio) }} - {{ hora(item.fin) }}</span>
-                          <strong>{{ item.precio | currency: 'PEN' : 'symbol-narrow' : '1.2-2' }}</strong>
+                          <strong>{{ precioFranja(item.precio) | currency: 'PEN' : 'symbol-narrow' : '1.2-2' }}</strong>
                         </button>
                       } @else {
                         <div
@@ -495,7 +495,7 @@ interface DiaSemana {
               <p class="cd-small resumen">
                 {{ diaSeleccionado()?.larga }} · {{ hora(franja.inicio) }} a
                 {{ hora(franja.fin) }} ·
-                <strong>{{ franja.precio | currency: 'PEN' : 'symbol-narrow' : '1.2-2' }}</strong>
+                <strong>{{ precioFranja(franja.precio) | currency: 'PEN' : 'symbol-narrow' : '1.2-2' }}</strong>
               </p>
             }
 
@@ -1950,6 +1950,17 @@ export class CanchaDetalleComponent implements OnInit {
 
   protected textoCupos(cantidad: number): string {
     return `${cantidad} ${cantidad === 1 ? 'libre' : 'libres'}`;
+  }
+
+  /**
+   * Importe total de una franja: el precio de la disponibilidad es POR HORA, por lo
+   * que se multiplica por la duracion elegida (60, 90 o 120 minutos).
+   */
+  protected precioFranja(precioHora: number | null): number {
+    if (precioHora == null) {
+      return 0;
+    }
+    return Math.round((precioHora * this.duracion()) / 60 * 100) / 100;
   }
 
   /** Etiqueta accesible de un dia del selector: informa cupos o el cierre. */

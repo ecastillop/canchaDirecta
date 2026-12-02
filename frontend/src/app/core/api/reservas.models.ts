@@ -11,6 +11,8 @@ export interface Reserva {
   fechaCreacion: string;
   cocheraId: number | null;
   montoCochera: number | null;
+  /** Nombre de la cancha; lo devuelve `/reservas/mias` para evitar pedir su detalle. */
+  canchaNombre?: string | null;
 }
 
 /**

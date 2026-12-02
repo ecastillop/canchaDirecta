@@ -1247,8 +1247,10 @@ export class PanelResumenComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    // El layout del panel ya inicializa el OwnerStore; llamarlo aqui provocaba un
+    // bucle (init pone cargando=true, el layout destruye el router-outlet y al
+    // recrear este componente se volvia a llamar init indefinidamente).
     void this.cargarDistritos();
-    void this.store.init();
   }
 
   constructor() {

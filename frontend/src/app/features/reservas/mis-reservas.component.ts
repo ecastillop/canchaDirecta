@@ -276,6 +276,14 @@ export class MisReservasComponent implements OnInit {
     this.api.mias().subscribe({
       next: (reservas) => {
         this.reservas.set(reservas);
+        // El backend ya envia el nombre de la cancha: cachearlo para no pedir detalles.
+        const mapa = { ...this.nombres() };
+        for (const reserva of reservas) {
+          if (reserva.canchaNombre) {
+            mapa[reserva.canchaId] = reserva.canchaNombre;
+          }
+        }
+        this.nombres.set(mapa);
         this.cargando.set(false);
         void this.cargarNombres(reservas);
       },

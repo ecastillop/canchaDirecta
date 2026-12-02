@@ -79,7 +79,12 @@ public interface ReservaRepositorio {
     /** Cambia el estado de la reserva y deja la traza en `historial_reserva`. */
     void cambiarEstado(Long idReserva, Reserva.Estado anterior, Reserva.Estado nuevo, String observacion);
 
-    List<Reserva> listarPorUsuario(Long idUsuario, int limite);
+    List<pe.com.canchadirecta.bookings.application.dto.ReservaConCancha> listarPorUsuario(
+            Long idUsuario, int limite);
+
+    /** Correo del titular y nombre de la cancha de una reserva (para notificaciones). */
+    java.util.Optional<pe.com.canchadirecta.bookings.application.dto.DatosNotificacion> datosNotificacion(
+            Long idReserva);
 
     /**
      * ?La reserva pertenece a una cancha de un establecimiento del usuario? El

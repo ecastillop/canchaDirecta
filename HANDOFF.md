@@ -3,6 +3,80 @@
 > Documento de continuidad. Permite retomar el proyecto **sin conversacion previa**.
 > Actualizar tras cada hito significativo.
 
+## 0. Mirada hacia adelante (corte 2026-12-01) - Correo real por SMTP
+
+- **Envio de correos real (verificacion + recuperacion de contrasena)**:
+  - Se anadio la extension `quarkus-mailer` al backend (`pom.xml`).
+  - Nuevo adaptador `CorreoNotificadorCuenta` (reemplaza a `LogNotificadorCuenta`) que
+    implementa el puerto `NotificadorCuenta` y:
+    - con `cd.notificaciones.modo=smtp` envia un correo real con enlace
+      `{cd.app.url}/auth/verificar?token=...` o `/auth/recuperar?token=...`;
+    - con `log` (por defecto) solo registra el token (comportamiento anterior).
+    - Si el envio falla, loguea el error y no rompe el flujo (el endpoint responde 201/202).
+  - Configuracion en `application.properties` y `.env`:
+    `CD_NOTIFICACIONES_MODO`, `APP_PUBLIC_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`,
+    `SMTP_PASSWORD`, `SMTP_SSL`, `SMTP_START_TLS`, `SMTP_AUTH_METHODS`, `SMTP_FROM`.
+  - `compose.yml` pasa esas variables al contenedor backend; `.env.example` documentado.
+  - **El envio es saliente (backend -> SMTP)**: funciona desde localhost sin tunel. El
+    tunel (VS Code / cloudflared / ngrok) solo cambia `APP_PUBLIC_URL` para que los enlaces
+    del correo abran la app desde fuera.
+  - Verificado end-to-end con un sink SMTP local: registro -> correo aceptado por el SMTP
+    (`Correo 'Verifica tu correo · CanchaDirecta' enviado a ...`).
+  - Imagen `canchadirecta/backend:0.1.0` reconstruida y contenedor healthy en 8089.
+- **Rendimiento (login lento)**: el backend responde login en ~255 ms (bcrypt coste 12)
+  y `users/me` en ~11 ms; la UI hace login completo en ~0.4 s en local. El problema era
+  que nginx servia los chunks sin comprimir (chunks de ~200 KB). Se activo **gzip** y
+  cache inmutable para assets con hash en `frontend/nginx.conf` (200 KB -> 57 KB, -72%);
+  imagen `canchadirecta/frontend:0.1.0` reconstruida y healthy en 8083.
+- **Bug cobro por duracion (corregido)**: reservar una franja de 2 h cobraba solo 1 h.
+  - Backend `CrearReservaService`: el monto de la cancha ahora es `precioBase x horas`
+    (`calcularMontoCancha`), igual que la cochera; se aplica al descuento, al registro y
+    a la reserva devuelta.
+  - Frontend `reservar.component`: `precioHora` (param `precio` es por hora) y
+    `precioCancha() = precioHora * horas`; “Precio cancha” y “Total estimado” ya multiplican.
+  - Test `ReservasTest` actualizado (2 h x 80 = 160). Validado E2E: 2 h x S/45 = **S/90**
+    en API y en la UI. Imagenes backend/frontend reconstruidas.
+  - Nota: quedan 2 reservas historicas (1.5 h y 2 h) con el monto antiguo (sin multiplicar);
+    y en 4 horarios `horario_cancha.precio` difiere de `cancha.precio_base` (la vista usa
+    el precio del horario, el cobro usa `precio_base`).
+  - **UI detalle de cancha**: la rejilla semanal, la lista de franjas y el resumen
+    seleccionado mostraban `franja.precio` (por hora) como si fuera el total. Ahora usan
+    `precioFranja = precioHora x duracion/60`, de modo que una franja de 2 h se ve como
+    **S/90** (no S/45). Caption cambiado a “por franja”. Imagen frontend reconstruida.
+- **Bucle infinito en /panel (corregido)**: `panel-layout` monta `<router-outlet>` dentro de
+  `@if (store.cargando())`. `panel-resumen` llamaba `store.init()`, que pone `cargando=true`,
+  lo que destruia el outlet/hijo; al volver a `false` se recreaba el hijo y volvia a llamar
+  `init()` → ~9 200 peticiones en 23 s y pagina sin render.
+  - Se quito el `store.init()` duplicado de `panel-resumen` (el layout ya inicializa).
+  - `OwnerStore.init()` ahora comparte una sola promesa (idempotente ante concurrencia).
+  - Medido tras el fix: 10 peticiones API, contenido en **78 ms** (antes 9 209 peticiones).
+- **N+1 en /mis-reservas (corregido)**: el frontend pedia el detalle de cada cancha
+  (`GET /canchas/{id}`) solo para mostrar su nombre (22 peticiones). Ahora
+  `GET /reservas/mias` devuelve `canchaNombre` (JOIN en la misma consulta;
+  `ReservaConCancha` + `ReservaResponse.canchaNombre`) y el frontend lo usa
+  (tambien en `/mi-resumen`). Medido: **6 peticiones**, contenido **179 ms** (antes 22).
+- **Barrido de rutas (medido, sin loops)**: USER, OWNER, OPERADOR y ADMIN cargan en
+  ~600 ms por recarga completa (bootstrap SPA + refresh), con 4–12 peticiones API y
+  maximo 43 ms por endpoint; sin bucles ni N+1 pendientes.
+- **Correos de reserva (implementado)**: antes solo se enviaban verificacion y recuperacion.
+  Ahora tambien se notifica por email al **registrar** la reserva, al **confirmarla**
+  (propietario o admin) y al **aprobar el pago**.
+  - Puerto `shared NotificadorCorreo`; adaptador `CorreoNotificadorCuenta` (reusa SMTP).
+  - Datos via `ReservaRepositorio.datosNotificacion` (correo del titular + nombre de cancha).
+  - Verificado E2E: 4 correos enviados (verificacion, registrada, confirmada, pago aprobado);
+    cuenta/reserva de prueba eliminadas despues.
+- **Analisis CP019 (cancelacion fuera de plazo / UTC vs Lima)**: replicado en vivo contra el
+  backend actual. Usa `Instant` + `horas_minimas_cancelacion=2`. Resultados: reserva a 60 min
+  -> cancelar **409**; 119 min -> **409**; 150 min -> **200**; `inicio` sin zona -> **400**;
+  offset `-05:00` -> guardado UTC correcto. **No se reproduce el defecto** con este build;
+  probable origen en datos/harness de prueba (fecha local metida como UTC) o version anterior.
+  Pendiente: test de regresion con reloj fijo en el borde 2 h y unificar la politica en el
+  frontend (hoy hardcodea 2 h; `reserva-detalle` mezcla `toISOString` UTC con `getHours()` local).
+- **Documentos finales (AP3)**: `docs/final/AP3-Canchas Deportivas.docx` incluye al final la
+  seccion **Anexos** (Anexo A Manual de Usuario, B Manual Tecnico, C Casos de Prueba) con
+  hipervinculos relativos a los archivos de la misma carpeta. Validado abriendo con Word.
+
+
 ## 0. Mirada hacia adelante (corte 2026-10-28)
 
 ### Estado del corte (Mejoras integrales de Experiencia, Ubicación y Operación)

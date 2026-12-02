@@ -12,6 +12,7 @@ import pe.com.canchadirecta.bookings.application.port.out.ReservaRepositorio;
 import pe.com.canchadirecta.bookings.domain.model.FranjaHoraria;
 import pe.com.canchadirecta.bookings.domain.model.Reserva;
 import pe.com.canchadirecta.shared.application.port.out.ConfiguracionPlataforma;
+import pe.com.canchadirecta.shared.application.port.out.NotificadorCorreo;
 import pe.com.canchadirecta.shared.application.port.out.PromocionesCancha;
 import pe.com.canchadirecta.shared.application.port.out.Reloj;
 import pe.com.canchadirecta.shared.domain.DomainException;
@@ -53,14 +54,16 @@ public class CrearReservaService implements ReservasUseCase {
     private final PromocionesCancha promociones;
     private final Reloj reloj;
     private final ConfiguracionPlataforma configuracion;
+    private final NotificadorCorreo notificador;
 
     @Inject
     public CrearReservaService(ReservaRepositorio reservas, PromocionesCancha promociones, Reloj reloj,
-                               ConfiguracionPlataforma configuracion) {
+                               ConfiguracionPlataforma configuracion, NotificadorCorreo notificador) {
         this.reservas = reservas;
         this.promociones = promociones;
         this.reloj = reloj;
         this.configuracion = configuracion;
+        this.notificador = notificador;
     }
 
     @Override
@@ -111,14 +114,17 @@ public class CrearReservaService implements ReservasUseCase {
         }
 
         Reserva.CocheraReservada cocheraReservada = comprobarCupoYCobrar(cochera, franja);
+        // El precio base es POR HORA: el monto de la cancha se multiplica por la duracion
+        // de la franja (igual que la cochera), no se cobra una sola hora.
+        BigDecimal montoCancha = calcularMontoCancha(cancha.precioBase(), franja);
         Descuento descuento = calcularDescuento(command.codigoPromocion(), command.idCancha(),
-                cancha.precioBase(), franja.inicio(), command.idUsuario());
+                montoCancha, franja.inicio(), command.idUsuario());
         Long idPromocion = descuento.promocion() == null ? null : descuento.promocion().id();
 
         Long id;
         try {
             id = reservas.registrar(command.idUsuario(), command.idCancha(), idPromocion, franja,
-                    cancha.precioBase(), descuento.monto(), clave);
+                    montoCancha, descuento.monto(), clave);
         } catch (PersistenceException ex) {
             // Carrera de dos peticiones con la misma clave: gana la que inserto primero.
             if (clave != null) {
@@ -138,8 +144,16 @@ public class CrearReservaService implements ReservasUseCase {
             reservas.registrarReservaCochera(id, cocheraReservada.idCochera(), franja.inicio(), franja.fin(),
                     cocheraReservada.monto());
         }
+        BigDecimal total = montoCancha.subtract(descuento.monto());
+        if (cocheraReservada != null) {
+            total = total.add(cocheraReservada.monto());
+        }
+        final BigDecimal totalNotificar = total;
+        final Long idCreado = id;
+        reservas.datosNotificacion(idCreado).ifPresent(datos -> notificador.reservaRegistrada(
+                datos.correo(), idCreado, datos.canchaNombre(), franja.inicio(), franja.fin(), totalNotificar));
         return new Reserva(id, command.idUsuario(), command.idCancha(), franja,
-                cancha.precioBase(), descuento.monto(), Reserva.Estado.PENDIENTE, ahora, cocheraReservada);
+                montoCancha, descuento.monto(), Reserva.Estado.PENDIENTE, ahora, cocheraReservada);
     }
 
     /**
@@ -204,6 +218,12 @@ public class CrearReservaService implements ReservasUseCase {
     /** Tarifa por hora x duracion en horas; redondeo a 2 decimales (HALF_UP). */
     private static BigDecimal montoCochera(BigDecimal tarifaHora, FranjaHoraria franja) {
         return tarifaHora.multiply(BigDecimal.valueOf(franja.minutos()))
+                .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
+    }
+
+    /** Precio de la cancha por hora x duracion en horas; redondeo a 2 decimales (HALF_UP). */
+    private static BigDecimal calcularMontoCancha(BigDecimal precioHora, FranjaHoraria franja) {
+        return precioHora.multiply(BigDecimal.valueOf(franja.minutos()))
                 .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
     }
 
@@ -295,7 +315,8 @@ public class CrearReservaService implements ReservasUseCase {
     }
 
     @Override
-    public List<Reserva> listarMias(Long idUsuario, int limite) {
+    public List<pe.com.canchadirecta.bookings.application.dto.ReservaConCancha> listarMias(
+            Long idUsuario, int limite) {
         return reservas.listarPorUsuario(idUsuario, limite);
     }
 }

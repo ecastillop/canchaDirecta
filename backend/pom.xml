@@ -104,6 +104,12 @@
       <artifactId>quarkus-smallrye-jwt-build</artifactId>
     </dependency>
 
+    <!-- Correo transaccional (verificacion de cuenta y recuperacion de contrasena) -->
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-mailer</artifactId>
+    </dependency>
+
     <!-- Test -->
     <dependency>
       <groupId>io.quarkus</groupId>
