@@ -51,8 +51,14 @@ import { ToastService } from '../../shared/ui/toast/toast.service';
                   <p class="cd-muted">{{ c.establecimiento }} · {{ c.distrito.nombre }}</p>
                 }
               </div>
-              <span class="cd-badge" [class]="claseEstado()">{{ r.estado }}</span>
+              <span class="cd-badge" [class]="claseEstado()">{{ etiquetaEstado(r.estado) }}</span>
             </div>
+
+            @if (r.estado === 'PENDIENTE' && pago()?.estado === 'APROBADO') {
+              <div class="aviso-pago" role="status">
+                <strong>Pago registrado:</strong> Falta que el establecimiento confirme tu horario.
+              </div>
+            }
 
             <dl class="datos">
               <div>
@@ -90,8 +96,37 @@ import { ToastService } from '../../shared/ui/toast/toast.service';
               </div>
             </dl>
 
+            @if (modificando()) {
+              <div class="panel-modificar">
+                <h3>Reprogramar horario de reserva</h3>
+                <p class="cd-small cd-muted">Se conserva la duración de {{ duracionMinutos() }} minutos.</p>
+                <div class="modificar-campos">
+                  <label class="cd-label">
+                    <span>Nueva fecha</span>
+                    <input cdInput type="date" [(ngModel)]="nuevaFecha" [min]="fechaMinima()" />
+                  </label>
+                  <label class="cd-label">
+                    <span>Hora de inicio</span>
+                    <input cdInput type="time" [(ngModel)]="nuevaHora" step="1800" />
+                  </label>
+                </div>
+                @if (errorModificacion()) {
+                  <p class="cd-small cd-danger" role="alert">{{ errorModificacion() }}</p>
+                }
+                <div class="modificar-acciones">
+                  <button cdButton variant="ghost" type="button" (click)="cancelarModificar()">Cancelar</button>
+                  <button cdButton type="button" [disabled]="guardandoModificacion()" (click)="confirmarModificar()">
+                    {{ guardandoModificacion() ? 'Guardando...' : 'Confirmar nuevo horario' }}
+                  </button>
+                </div>
+              </div>
+            }
+
             <div class="acciones">
               <a routerLink="/mis-reservas" class="cd-btn cd-btn--ghost">Volver</a>
+              @if (puedeModificar() && !modificando()) {
+                <button cdButton variant="secondary" type="button" (click)="abrirModificar()">Cambiar horario</button>
+              }
               @if (puedeCancelar()) {
                 <button cdButton variant="danger" type="button" (click)="cancelar()">Cancelar reserva</button>
               }
@@ -315,6 +350,39 @@ import { ToastService } from '../../shared/ui/toast/toast.service';
     .estrellas button.activa {
       color: var(--cd-color-warning);
     }
+    .aviso-pago {
+      margin-bottom: var(--cd-space-4);
+      padding: 10px 14px;
+      border-radius: var(--cd-radius-sm);
+      background: var(--cd-color-primary-soft, #eef7f3);
+      color: var(--cd-color-primary, #1e7b57);
+      font-size: var(--cd-text-sm);
+      border-left: 3px solid var(--cd-color-primary);
+    }
+    .panel-modificar {
+      margin: var(--cd-space-4) 0;
+      padding: var(--cd-space-4);
+      border: 1px solid var(--cd-color-border);
+      border-radius: var(--cd-radius-md);
+      background: var(--cd-color-surface-alt, #f8fafc);
+      display: grid;
+      gap: var(--cd-space-3);
+    }
+    .panel-modificar h3 {
+      font-size: var(--cd-text-md);
+      margin: 0;
+    }
+    .modificar-campos {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: var(--cd-space-3);
+    }
+    .modificar-acciones {
+      display: flex;
+      justify-content: flex-end;
+      gap: var(--cd-space-2);
+      margin-top: var(--cd-space-2);
+    }
     @media (min-width: 1024px) {
       .columnas {
         grid-template-columns: 1.4fr 1fr;
@@ -354,6 +422,93 @@ export class ReservaDetalleComponent implements OnInit {
 
   ngOnInit(): void {
     void this.cargar();
+  }
+
+  protected readonly modificando = signal(false);
+  protected readonly guardandoModificacion = signal(false);
+  protected nuevaFecha = '';
+  protected nuevaHora = '08:00';
+  protected readonly errorModificacion = signal<string | null>(null);
+
+  protected etiquetaEstado(estado: string): string {
+    const mapa: Record<string, string> = {
+      PENDIENTE: 'Pendiente de confirmación',
+      CONFIRMADA: 'Confirmada',
+      FINALIZADA: 'Finalizada',
+      CANCELADA: 'Cancelada',
+      RECHAZADA: 'Rechazada',
+      EXPIRADA: 'Venció el plazo de pago',
+    };
+    return mapa[estado] ?? estado;
+  }
+
+  protected duracionMinutos(): number {
+    const r = this.reserva();
+    if (!r) return 60;
+    return Math.round((new Date(r.fin).getTime() - new Date(r.inicio).getTime()) / 60000);
+  }
+
+  protected fechaMinima(): string {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  protected puedeModificar(): boolean {
+    const r = this.reserva();
+    if (!r) return false;
+    const faltante = new Date(r.inicio).getTime() - Date.now();
+    return (r.estado === 'PENDIENTE' || r.estado === 'CONFIRMADA') && faltante > 0;
+  }
+
+  protected abrirModificar(): void {
+    const r = this.reserva();
+    if (!r) return;
+    const inicio = new Date(r.inicio);
+    const manana = new Date(Date.now() + 86400000);
+    this.nuevaFecha = manana.toISOString().slice(0, 10);
+    const horas = String(inicio.getHours()).padStart(2, '0');
+    const mins = String(inicio.getMinutes()).padStart(2, '0');
+    this.nuevaHora = `${horas}:${mins}`;
+    this.errorModificacion.set(null);
+    this.modificando.set(true);
+  }
+
+  protected cancelarModificar(): void {
+    this.modificando.set(false);
+    this.errorModificacion.set(null);
+  }
+
+  protected confirmarModificar(): void {
+    const r = this.reserva();
+    if (!r || !this.nuevaFecha || !this.nuevaHora) return;
+
+    const duracionMs = new Date(r.fin).getTime() - new Date(r.inicio).getTime();
+    const nuevoInicio = new Date(`${this.nuevaFecha}T${this.nuevaHora}:00`);
+    if (isNaN(nuevoInicio.getTime())) {
+      this.errorModificacion.set('La fecha y hora seleccionadas no son válidas.');
+      return;
+    }
+    const nuevoFin = new Date(nuevoInicio.getTime() + duracionMs);
+
+    this.guardandoModificacion.set(true);
+    this.errorModificacion.set(null);
+
+    this.reservasApi.modificar(r.id, nuevoInicio.toISOString(), nuevoFin.toISOString()).subscribe({
+      next: (actualizada) => {
+        this.reserva.set(actualizada);
+        this.guardandoModificacion.set(false);
+        this.modificando.set(false);
+        this.toast.success('Horario reprogramado con éxito.');
+      },
+      error: (err) => {
+        this.guardandoModificacion.set(false);
+        const apiError = toApiError(err);
+        if (apiError.status === 409 || apiError.code === 'CONFLICTO' || apiError.code === 'FRANJA_NO_DISPONIBLE') {
+          this.errorModificacion.set('Ese horario acaba de ocuparse o no está disponible. Elige otra franja.');
+        } else {
+          this.errorModificacion.set(apiError.message);
+        }
+      },
+    });
   }
 
   protected puedePagar(): boolean {

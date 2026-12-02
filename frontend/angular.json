@@ -33,6 +33,9 @@
             "styles": [
               "node_modules/@angular/cdk/overlay-prebuilt.css",
               "src/styles.scss"
+            ],
+            "allowedCommonJsDependencies": [
+              "leaflet"
             ]
           },
           "configurations": {

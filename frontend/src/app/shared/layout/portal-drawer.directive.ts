@@ -17,6 +17,7 @@ import { filter } from 'rxjs';
 })
 export class PortalDrawerDirective {
   readonly open = signal(false);
+  readonly collapsed = signal(false);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly router = inject(Router);
@@ -31,7 +32,15 @@ export class PortalDrawerDirective {
   }
 
   alternar(): void {
-    this.open() ? this.cerrar() : this.abrir();
+    if (typeof window !== 'undefined' && window.innerWidth <= 900) {
+      this.open() ? this.cerrar() : this.abrir();
+    } else {
+      this.collapsed.update((v) => !v);
+    }
+  }
+
+  alternarColapso(): void {
+    this.collapsed.update((v) => !v);
   }
 
   abrir(): void {

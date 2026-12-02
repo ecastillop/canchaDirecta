@@ -20,10 +20,16 @@ public record ReservaResponse(
         String estado,
         Instant fechaCreacion,
         Long cocheraId,
-        BigDecimal montoCochera
+        BigDecimal montoCochera,
+        /** Nombre de la cancha; puede ser null en respuestas de acciones puntuales. */
+        String canchaNombre
 ) {
 
     public static ReservaResponse de(Reserva reserva) {
+        return de(reserva, null);
+    }
+
+    public static ReservaResponse de(Reserva reserva, String canchaNombre) {
         Reserva.CocheraReservada cochera = reserva.cochera();
         return new ReservaResponse(
                 reserva.id(),
@@ -35,6 +41,7 @@ public record ReservaResponse(
                 reserva.estado().name(),
                 reserva.fechaCreacion(),
                 cochera == null ? null : cochera.idCochera(),
-                cochera == null ? null : cochera.monto());
+                cochera == null ? null : cochera.monto(),
+                canchaNombre);
     }
 }

@@ -234,7 +234,15 @@ export class MisReservasComponent implements OnInit {
   }
 
   protected etiquetaEstado(estado: EstadoReserva): string {
-    return estado.charAt(0) + estado.slice(1).toLowerCase();
+    const nombres: Record<EstadoReserva, string> = {
+      PENDIENTE: 'Pendiente de confirmación',
+      CONFIRMADA: 'Confirmada',
+      FINALIZADA: 'Finalizada',
+      CANCELADA: 'Cancelada',
+      RECHAZADA: 'Rechazada',
+      EXPIRADA: 'Venció el plazo de pago',
+    };
+    return nombres[estado] ?? (estado.charAt(0) + estado.slice(1).toLowerCase());
   }
 
   protected puedeCancelar(reserva: Reserva): boolean {
@@ -268,6 +276,14 @@ export class MisReservasComponent implements OnInit {
     this.api.mias().subscribe({
       next: (reservas) => {
         this.reservas.set(reservas);
+        // El backend ya envia el nombre de la cancha: cachearlo para no pedir detalles.
+        const mapa = { ...this.nombres() };
+        for (const reserva of reservas) {
+          if (reserva.canchaNombre) {
+            mapa[reserva.canchaId] = reserva.canchaNombre;
+          }
+        }
+        this.nombres.set(mapa);
         this.cargando.set(false);
         void this.cargarNombres(reservas);
       },

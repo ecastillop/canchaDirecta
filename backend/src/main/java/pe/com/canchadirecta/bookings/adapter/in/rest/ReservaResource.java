@@ -90,7 +90,7 @@ public class ReservaResource {
     @Operation(summary = "Lista las reservas del usuario autenticado")
     public List<ReservaResponse> mias(@QueryParam("limite") @DefaultValue("50") int limite) {
         return reservas.listarMias(idUsuarioAutenticado(), limite).stream()
-                .map(ReservaResource::aRespuesta)
+                .map(reserva -> ReservaResponse.de(reserva.reserva(), reserva.canchaNombre()))
                 .toList();
     }
 
@@ -186,7 +186,8 @@ public class ReservaResource {
                 reserva.estado().name(),
                 reserva.fechaCreacion(),
                 cochera == null ? null : cochera.idCochera(),
-                cochera == null ? null : cochera.monto());
+                cochera == null ? null : cochera.monto(),
+                null);
     }
 
     private Long idUsuarioAutenticado() {

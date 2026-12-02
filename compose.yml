@@ -24,6 +24,17 @@ services:
       QUARKUS_PROFILE: prod
       # La clave JWK se monta de solo lectura: nunca se copia a la imagen.
       JWT_SIGN_KEY_LOCATION: /app/secrets/jwt-signing-key.jwk
+      # Correo saliente (SMTP) y URL publica de los enlaces.
+      CD_NOTIFICACIONES_MODO: ${CD_NOTIFICACIONES_MODO:-log}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:8083}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_SSL: ${SMTP_SSL:-false}
+      SMTP_START_TLS: ${SMTP_START_TLS:-REQUIRED}
+      SMTP_AUTH_METHODS: ${SMTP_AUTH_METHODS:-DIGEST-MD5 CRAM-SHA256 CRAM-SHA1 CRAM-MD5 PLAIN LOGIN}
+      SMTP_FROM: ${SMTP_FROM:-no-responder@canchadirecta.pe}
     volumes:
       - ./.secrets/jwt-signing-key.jwk:/app/secrets/jwt-signing-key.jwk:ro
     ports:

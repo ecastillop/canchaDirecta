@@ -87,6 +87,7 @@ import { CdToastHostComponent } from '../ui/toast/cd-toast-host.component';
             <summary class="cd-btn cd-btn--primary cd-btn--sm cuenta-btn">
               Mi cuenta <span aria-hidden="true">→</span>
             </summary>
+            <div class="cuenta-menu__backdrop" (click)="menuCuenta.open = false" aria-hidden="true"></div>
             <div class="cuenta-menu__panel" (click)="menuCuenta.open = false">
               @if (auth.isAuthenticated()) {
                 <div class="cuenta-menu__perfil">
@@ -102,14 +103,18 @@ import { CdToastHostComponent } from '../ui/toast/cd-toast-host.component';
                 <a routerLink="/ayuda">Centro de ayuda</a>
                 <a routerLink="/reclamos">Reclamos</a>
                 <a routerLink="/perfil">Mi perfil</a>
-                @if (auth.isOwner() || auth.isAdmin()) {
-                  <a routerLink="/panel">Panel del propietario</a>
-                }
-                @if (auth.isOperador()) {
-                  <a routerLink="/recepcion">Recepción</a>
-                }
-                @if (auth.isAdmin()) {
-                  <a routerLink="/admin">Administración</a>
+                @if (auth.isOwner() || auth.isOperador() || auth.isAdmin()) {
+                  <div class="cuenta-menu__seccion-titulo">Cambiar de panel</div>
+                  <a routerLink="/mi-resumen" class="panel-opcion">Cliente</a>
+                  @if (auth.isOwner() || auth.isAdmin()) {
+                    <a routerLink="/panel" class="panel-opcion">Propietario</a>
+                  }
+                  @if (auth.isOperador()) {
+                    <a routerLink="/recepcion" class="panel-opcion">Recepción</a>
+                  }
+                  @if (auth.isAdmin()) {
+                    <a routerLink="/admin" class="panel-opcion">Administración</a>
+                  }
                 }
                 <button type="button" class="cuenta-menu__salir" (click)="salir()">Cerrar sesión</button>
               } @else {
@@ -600,6 +605,23 @@ import { CdToastHostComponent } from '../ui/toast/cd-toast-host.component';
       font-size: 13px;
       font-weight: 500;
       text-decoration: none;
+    }
+    .cuenta-menu__seccion-titulo {
+      margin-top: 6px;
+      padding: 8px 10px 4px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cd-color-text-muted);
+      border-top: 1px solid var(--cd-color-border);
+    }
+    .panel-opcion {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600 !important;
+      color: var(--cd-color-primary) !important;
     }
     .cuenta-menu__panel > a:not(.cd-btn):hover {
       background: var(--cd-color-surface-alt);

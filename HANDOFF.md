@@ -3,6 +3,121 @@
 > Documento de continuidad. Permite retomar el proyecto **sin conversacion previa**.
 > Actualizar tras cada hito significativo.
 
+## 0. Mirada hacia adelante (corte 2026-12-01) - Correo real por SMTP
+
+- **Envio de correos real (verificacion + recuperacion de contrasena)**:
+  - Se anadio la extension `quarkus-mailer` al backend (`pom.xml`).
+  - Nuevo adaptador `CorreoNotificadorCuenta` (reemplaza a `LogNotificadorCuenta`) que
+    implementa el puerto `NotificadorCuenta` y:
+    - con `cd.notificaciones.modo=smtp` envia un correo real con enlace
+      `{cd.app.url}/auth/verificar?token=...` o `/auth/recuperar?token=...`;
+    - con `log` (por defecto) solo registra el token (comportamiento anterior).
+    - Si el envio falla, loguea el error y no rompe el flujo (el endpoint responde 201/202).
+  - Configuracion en `application.properties` y `.env`:
+    `CD_NOTIFICACIONES_MODO`, `APP_PUBLIC_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`,
+    `SMTP_PASSWORD`, `SMTP_SSL`, `SMTP_START_TLS`, `SMTP_AUTH_METHODS`, `SMTP_FROM`.
+  - `compose.yml` pasa esas variables al contenedor backend; `.env.example` documentado.
+  - **El envio es saliente (backend -> SMTP)**: funciona desde localhost sin tunel. El
+    tunel (VS Code / cloudflared / ngrok) solo cambia `APP_PUBLIC_URL` para que los enlaces
+    del correo abran la app desde fuera.
+  - Verificado end-to-end con un sink SMTP local: registro -> correo aceptado por el SMTP
+    (`Correo 'Verifica tu correo · CanchaDirecta' enviado a ...`).
+  - Imagen `canchadirecta/backend:0.1.0` reconstruida y contenedor healthy en 8089.
+- **Rendimiento (login lento)**: el backend responde login en ~255 ms (bcrypt coste 12)
+  y `users/me` en ~11 ms; la UI hace login completo en ~0.4 s en local. El problema era
+  que nginx servia los chunks sin comprimir (chunks de ~200 KB). Se activo **gzip** y
+  cache inmutable para assets con hash en `frontend/nginx.conf` (200 KB -> 57 KB, -72%);
+  imagen `canchadirecta/frontend:0.1.0` reconstruida y healthy en 8083.
+- **Bug cobro por duracion (corregido)**: reservar una franja de 2 h cobraba solo 1 h.
+  - Backend `CrearReservaService`: el monto de la cancha ahora es `precioBase x horas`
+    (`calcularMontoCancha`), igual que la cochera; se aplica al descuento, al registro y
+    a la reserva devuelta.
+  - Frontend `reservar.component`: `precioHora` (param `precio` es por hora) y
+    `precioCancha() = precioHora * horas`; “Precio cancha” y “Total estimado” ya multiplican.
+  - Test `ReservasTest` actualizado (2 h x 80 = 160). Validado E2E: 2 h x S/45 = **S/90**
+    en API y en la UI. Imagenes backend/frontend reconstruidas.
+  - Nota: quedan 2 reservas historicas (1.5 h y 2 h) con el monto antiguo (sin multiplicar);
+    y en 4 horarios `horario_cancha.precio` difiere de `cancha.precio_base` (la vista usa
+    el precio del horario, el cobro usa `precio_base`).
+  - **UI detalle de cancha**: la rejilla semanal, la lista de franjas y el resumen
+    seleccionado mostraban `franja.precio` (por hora) como si fuera el total. Ahora usan
+    `precioFranja = precioHora x duracion/60`, de modo que una franja de 2 h se ve como
+    **S/90** (no S/45). Caption cambiado a “por franja”. Imagen frontend reconstruida.
+- **Bucle infinito en /panel (corregido)**: `panel-layout` monta `<router-outlet>` dentro de
+  `@if (store.cargando())`. `panel-resumen` llamaba `store.init()`, que pone `cargando=true`,
+  lo que destruia el outlet/hijo; al volver a `false` se recreaba el hijo y volvia a llamar
+  `init()` → ~9 200 peticiones en 23 s y pagina sin render.
+  - Se quito el `store.init()` duplicado de `panel-resumen` (el layout ya inicializa).
+  - `OwnerStore.init()` ahora comparte una sola promesa (idempotente ante concurrencia).
+  - Medido tras el fix: 10 peticiones API, contenido en **78 ms** (antes 9 209 peticiones).
+- **N+1 en /mis-reservas (corregido)**: el frontend pedia el detalle de cada cancha
+  (`GET /canchas/{id}`) solo para mostrar su nombre (22 peticiones). Ahora
+  `GET /reservas/mias` devuelve `canchaNombre` (JOIN en la misma consulta;
+  `ReservaConCancha` + `ReservaResponse.canchaNombre`) y el frontend lo usa
+  (tambien en `/mi-resumen`). Medido: **6 peticiones**, contenido **179 ms** (antes 22).
+- **Barrido de rutas (medido, sin loops)**: USER, OWNER, OPERADOR y ADMIN cargan en
+  ~600 ms por recarga completa (bootstrap SPA + refresh), con 4–12 peticiones API y
+  maximo 43 ms por endpoint; sin bucles ni N+1 pendientes.
+- **Correos de reserva (implementado)**: antes solo se enviaban verificacion y recuperacion.
+  Ahora tambien se notifica por email al **registrar** la reserva, al **confirmarla**
+  (propietario o admin) y al **aprobar el pago**.
+  - Puerto `shared NotificadorCorreo`; adaptador `CorreoNotificadorCuenta` (reusa SMTP).
+  - Datos via `ReservaRepositorio.datosNotificacion` (correo del titular + nombre de cancha).
+  - Verificado E2E: 4 correos enviados (verificacion, registrada, confirmada, pago aprobado);
+    cuenta/reserva de prueba eliminadas despues.
+- **Analisis CP019 (cancelacion fuera de plazo / UTC vs Lima)**: replicado en vivo contra el
+  backend actual. Usa `Instant` + `horas_minimas_cancelacion=2`. Resultados: reserva a 60 min
+  -> cancelar **409**; 119 min -> **409**; 150 min -> **200**; `inicio` sin zona -> **400**;
+  offset `-05:00` -> guardado UTC correcto. **No se reproduce el defecto** con este build;
+  probable origen en datos/harness de prueba (fecha local metida como UTC) o version anterior.
+  Pendiente: test de regresion con reloj fijo en el borde 2 h y unificar la politica en el
+  frontend (hoy hardcodea 2 h; `reserva-detalle` mezcla `toISOString` UTC con `getHours()` local).
+- **Documentos finales (AP3)**: `docs/final/AP3-Canchas Deportivas.docx` incluye al final la
+  seccion **Anexos** (Anexo A Manual de Usuario, B Manual Tecnico, C Casos de Prueba) con
+  hipervinculos relativos a los archivos de la misma carpeta. Validado abriendo con Word.
+
+
+## 0. Mirada hacia adelante (corte 2026-10-28)
+
+### Estado del corte (Mejoras integrales de Experiencia, Ubicación y Operación)
+
+- **Estrategia Híbrida de Ubicación, Cercanía y Mapa Interactivo**:
+  - **Control Flag de Cercanía**: En el catálogo se agregó un switch / toggle (`¿Filtrar por cercanía a mi ubicación?`). Si está inactivo, el catálogo no calcula distancias forzadas ni muestra badges. Al activarse, calcula la distancia exacta en km de cada cancha a la ubicación elegida y permite ordenar por `"Más cercanas a mí"`.
+  - **Modal con Mapa Interactivo (Leaflet + OpenStreetMap)** (`mapa-ubicacion-modal.component.ts`):
+    - Marcador inicial situado en la ubicación estimada/actual con ícono de pin personalizado de CanchaDirecta.
+    - **Marcador arrastrable (`draggable: true`)**: Permite arrastrar el pin y soltarlo en cualquier punto de la ciudad, actualizando coordenadas y referencia en tiempo real.
+    - **Clic en el mapa**: Permite hacer clic en cualquier punto para mover el marcador instantáneamente.
+    - **Búsqueda por dirección / lugar**: Input con buscador geográfico que resuelve nombres de distritos, avenidas o calles mediante el diccionario de centroides y la API geográfica de OpenStreetMap Nominatim.
+    - **Entrada manual de coordenadas**: Inputs numéricos de Latitud y Longitud para mover el mapa a coordenadas exactas con el botón `Ir`.
+    - **Botón GPS**: Detecta la ubicación del dispositivo mediante `navigator.geolocation` y centra el mapa con el marcador allí.
+    - Al confirmar, actualiza reactivamente la ubicación en `UbicacionService` y la persiste en `localStorage`.
+- **Disponibilidad, Calendario y Franjas Horarias (Reservas y Mantenimientos)**:
+  - En `cancha-detalle.component.ts`: el método `franjasDelDia` ahora unifica tanto las franjas disponibles como las ocupadas (`dia.ocupadas`). Las horas reservadas o en mantenimiento/bloqueo ya no desaparecen de la vista diaria ni semanal; se muestran ordenadas cronológicamente con estilos atenuados y badges explícitos (`Reservada` o `Mantenimiento / Bloqueada`).
+  - En `panel-agenda.component.ts`: la construcción de la matriz semanal (`construirDias` y `horas`) ahora incluye todas las horas que tengan bloqueos o reservas registradas, garantizando que los bloqueos y reservas siempre se visualicen en la cuadrícula de la semana. `estadoDeSlot` ignora estados no vigentes (`CANCELADA`, `RECHAZADA`, `EXPIRADA`).
+- **Gestión Multi-Sede del Propietario ("Mis Espacios")**:
+  - En `panel-resumen.component.ts`: sustitución de la vista bloqueante por un Grid de Espacios ("Mis Espacios"). Los propietarios pueden ver todas sus sedes registradas, su estado (`ACTIVO`), cambiar de espacio activo con un clic (`Gestionar este espacio`), editarlo o darlo de baja.
+  - Modal flotante `+ Nuevo espacio` que permite dar de alta nuevos complejos deportivos sin salir de la pantalla, recargando `OwnerStore` y seleccionándolo automáticamente.
+- **Gestión y Limpieza de Cocheras**:
+  - En `panel-resumen.component.ts`: separación estricta mediante computed signals entre cocheras activas (`cocherasActivas`) y dadas de baja (`cocherasInactivas`).
+  - Al dar de baja una cochera, desaparece de la lista activa.
+  - Añadido bloque colapsable "Cocheras dadas de baja (historial)" para auditoría y sin botones de eliminación fallidos.
+- **Drawer de Guía Contextual en el Panel del Propietario**:
+  - Creado `panel-guia.data.ts` y actualizado `panel-layout.component.ts` con botón `[Guía]` en el topbar.
+  - Despliega un panel lateral (Drawer) animado con el paso a paso, consideraciones clave y preguntas frecuentes según la ruta activa (Resumen, Agenda, Reservas, Liquidaciones, Promociones, Métricas, Actividades).
+  - Clarificación operativa de **Liquidaciones**: documentado que el cálculo requiere reservas en estado `CONFIRMADA` o `FINALIZADA` con pago `APROBADO` y fecha dentro del rango evaluado.
+- **Rediseño Arquitectónico de Espacios (Grilla + Asistente Lateral por Fases)**:
+  - Pantalla principal `panel-resumen`: Se implementó una **tabla/grilla** limpia de espacios deportivos (`.tabla`). Muestra los encabezados de columna (`Espacio / Sede`, `Distrito y Dirección`, `Estado`, `Acciones`). Si no hay espacios, conserva sus encabezados y despliega una fila vacía con el botón para crear el primero. Cada fila cuenta con acciones claras: `Gestionar`, `Editar` y `Dar de baja`.
+  - **Asistente Lateral (Drawer) de Creación por Fases (Padre -> Hijos)**:
+    - Botón `+ Nuevo espacio` abre un panel lateral deslizante con stepper visual de 3 etapas.
+    - **Fase 1 (Espacio / Padre)**: Registro de datos de la sede (nombre, documento, distrito, dirección, referencia). Al guardar, genera el espacio y avanza.
+    - **Fase 2 (Canchas / Hijo 1)**: Registro de una o múltiples canchas vinculadas a la nueva sede (nombre, capacidad, precio/hora, descripción). Muestra la lista de canchas creadas en tiempo real.
+    - **Fase 3 (Cocheras / Hijo 2 - Opcional)**: Habilita el registro de estacionamiento si la sede lo ofrece (zona, capacidad de autos, tarifa/hora) o permite finalizar directamente.
+  - **Panel Lateral de Gestión de Espacio**: El botón `Gestionar` de cualquier fila abre un drawer dedicado con pestañas (`Canchas`, `Cocheras` e `Información de Sede`), permitiendo una administración profunda sin sobrecargar la pantalla principal.
+- **Despliegue y Base de Datos en Docker**:
+  - **Base de datos activa de desarrollo/pruebas**: El backend corre vinculado al contenedor Docker `canchadirecta-mysql-1` (puerto 3309) usando `docker compose -f compose.yml -f compose.mysql.yml up -d`. Aquí residen los usuarios de prueba creados (como `propietario01@gmail.com`, `admin@gmail.com`, `usuario01@gmail.com`) y sus espacios/canchas (`Cancha 001`, `Espacio 002`). Siempre debe levantarse con ambos archivos compose para apuntar a esta base de datos.
+  - La pantalla `panel-resumen` fue reestructurada: "Mis Espacios" permanece visible en todo momento con carga reactiva `store.init()`, mostrando el banner de sedes registradas, selección de sede activa y el grid de canchas de la sede en gestión actual, eliminando el bloqueo que mostraba forzosamente el formulario de registro.
+- Build verificado: `npm --prefix canchadirecta/frontend run build` finalizado con éxito sin errores de compilación TypeScript.
+
 ## 0. Mirada hacia adelante (corte 2026-10-18)
 
 ### Estado del corte
@@ -747,3 +862,166 @@ parcial/no-show (L-12) y excepciones de agenda por fecha (L-13).
 variables de `.env` en el entorno y ejecutar `backend\mvnw.cmd -B test`. Si se ejecuta Maven
 desde `backend`, el fork de Surefire no ve el `.env` de la raiz y la app no arranca (error de
 `mp.jwt.verify.publickey.location`).
+
+## Corte 2026-11-29 - Publicacion de la rama `feature/ux-ubicacion-gestion`
+
+- Se publico en GitHub la rama `feature/ux-ubicacion-gestion` con el bloque del 2026-10-28
+  (geolocalizacion y mapa, reservas, panel multi-sede, layouts y guia de levantamiento).
+- Se incorporo solo `4e1e383` (ADR-005). `cad8ea6` (silenciar console logs) queda fuera
+  por decision del usuario.
+- PR pendiente: https://github.com/ecastillop/canchaDirecta/pull/new/feature/ux-ubicacion-gestion
+- Verificado en local: frontend http://localhost:8083 (imagen con los cambios) y
+  `GET /api/v1/canchas` responde 200 con datos.
+
+## Corte 2026-11-30 - Ampliacion del manual tecnico con contratos Swagger
+
+- Generado `docs/final/Manual_Tecnico_CanchaDirectaFC_v2.docx` (92 paginas) a partir del
+  original, que queda intacto.
+- Fuentes: OpenAPI 3.1 real (`http://localhost:8089/q/openapi`, 124 operaciones, 116
+  esquemas) y `docs/CONTRATOS_API_FRONTEND.md` (99 fichas con casos de uso).
+- Nuevas secciones: 6.2 convenciones del contrato, 6.3 fichas de las 124 operaciones,
+  6.4 esquemas DTO (+ `TokenResponse` y `PerfilUsuario` elaborados a partir del catalogo
+  interno), 6.5 catalogo de errores y trazabilidad, 6.6 seguridad (renumerada), Anexo A
+  (tabla completa) y Anexo B (matriz de permisos por rol). Indice actualizado.
+- Incoherencias corregidas: el cuerpo decia 37 endpoints y el contrato real expone 124;
+  se sustituyeron parametros `{id}` por los nombres reales del OpenAPI.
+- Verificado con exportacion a PDF (Word): 92 paginas, 15.985 palabras, 346 tablas,
+  124 fichas, 0 restos de Markdown ni mojibake.
+- Pendiente: `docs/final/` no esta versionado en git; decidir si se agrega al repositorio.
+
+## Corte 2026-11-30 - Carga de la data actualizada en la BD local
+
+- Origen: `docs/final/canchadirecta_actualizado.sql` (dump completo, 45 tablas).
+- Destino: MySQL local `127.0.0.1:3306`, base `canchadirecta`.
+- Estrategia: solo data. Se cargo el dump en una base temporal (`canchadirecta_import`)
+  para comparar y luego se aplico un upsert (`INSERT ... ON DUPLICATE KEY UPDATE`) tabla a
+  tabla, sin DROP/CREATE/TRUNCATE y sin tocar `flyway_schema_history`.
+- Comprobado antes de aplicar: la BD local era subconjunto del dump (0 filas locales
+  exclusivas), por lo que no se perdio informacion.
+- Respaldo previo: `docs/final/_backup_canchadirecta_pre-import.sql`.
+- Verificado despues: las 45 tablas coinciden fila a fila con el dump (`EXCEPT` en ambos
+  sentidos = 0), incluidos los timestamps con `DEFAULT CURRENT_TIMESTAMP`.
+- Volumen resultante: 103 establecimientos, 137 canchas, 118 horarios, 220 usuarios,
+  789 reservas, 716 pagos, 5 liquidaciones, 14 actividades.
+- Huecos detectados para una siguiente iteracion: 117 de 137 canchas sin horario,
+  direcciones repetidas (23 valores distintos para 103 establecimientos) y registros
+  sinteticos de pruebas (`Complejo E2E ...`). No existen columnas de latitud/longitud:
+  el frontend resuelve cercania con centroides por distrito.
+- Nota: el backend nativo en :8080 esta caido por `mp.jwt.verify.publickey.location`
+  (arrancado sin el `.env`); el backend Docker (:8089) usa la base del contenedor
+  (puerto 3309), que no se actualizo con esta carga.
+
+## Corte 2026-11-30 - Backend nativo corregido y validacion end-to-end
+
+- Causa del fallo: el dev server arrancaba sin las variables del `.env`
+  (`mp.jwt.verify.publickey.location` vacia) y con JDK 17 en el PATH aunque el codigo
+  esta compilado para 21.
+- Solucion aplicada: `mvn -DskipTests package` con `JAVA_HOME` apuntando a jdk-21.0.2 y
+  ejecucion del artefacto `backend/target/quarkus-app/quarkus-run.jar` con las variables
+  del `.env` cargadas en el proceso. Puerto 8088 (el de `application.properties`).
+- Flyway valido 18 migraciones y confirmo el esquema al dia contra la BD local (3306).
+- Validado: `/q/health/ready` 200; `/api/v1/canchas` responde 50 por pagina con datos del
+  dump (Complejo La Bombonera); login `cliente.dev@canchadirecta.pe` / `12345678` OK;
+  Swagger en `/q/swagger-ui` 200.
+- Frontend en desarrollo en :4200 (`npm start`, proxy `/api` -> 8088) sirve el catalogo con
+  132 espacios visibles (de 137 canchas en BD; las demas quedan fuera por filtros/estado).
+- Comandos reproducibles: `JAVA_HOME=<jdk-21>` + cargar `.env` + `mvn -B -DskipTests package`
+  + `java -jar target/quarkus-app/quarkus-run.jar`. Evitar `quarkus:dev` sin TTY: su consola
+  interactiva queda bloqueada esperando la respuesta de telemetria.
+
+## Corte 2026-11-30 - Data cargada en la BD del contenedor (entorno Docker 8083)
+
+- Confirmado que el entorno objetivo es Docker: `frontend :8083`, `backend :8089`,
+  `mysql :3309` (servicio `mysql` del compose), los tres healthy.
+- La base del contenedor estaba practicamente vacia (1 cancha, 2 establecimientos, 1 reserva,
+  4 usuarios): por eso la UI no mostraba la data aunque la BD local 3306 ya estuviera cargada.
+- Esquema del contenedor y del dump: identicos (264 columnas, 0 diferencias).
+- Carga: dump a `canchadirecta_import` dentro del contenedor y upsert
+  (`INSERT ... ON DUPLICATE KEY UPDATE`) sobre las 44 tablas, sin DDL y sin
+  `flyway_schema_history`. Misma exclusion de columnas generadas corregida.
+- Resultado en el contenedor: 138 canchas, 105 establecimientos, 789 reservas, 716 pagos,
+  224 usuarios, 118 horarios. Sobran 1 cancha y 2 establecimientos respecto al dump: son
+  registros previos del contenedor que no estaban en el dump y se conservaron a proposito.
+- Validado: `/q/health/ready` 200, `/api/v1/canchas` 50 por pagina con datos del dump,
+  login `cliente.dev@canchadirecta.pe` / `12345678` OK, proxy `/api` de :8083 200 y captura
+  de `/canchas` con 133 espacios.
+- Se detuvieron las instancias nativas de apoyo (:8088 backend, :4200 ng serve) para dejar
+  solo el stack Docker.
+
+## Corte 2026-11-30 - Mapa accesible desde el dev tunnel (proxy de mismo origen)
+
+- Sintoma: por el enlace `*.devtunnels.ms` el mapa mostraba "access blocked"; en localhost
+  funcionaba. El origen no era el tunel ni CORS, sino las politicas de uso de OpenStreetMap
+  (teselas y Nominatim), que reciben el Referer/UA del cliente.
+- Solucion: el frontend ya no llama a OSM directamente. Nginx del contenedor expone
+  `/osm/tiles/` y `/osm/search`, hace `proxy_pass` a `tile.openstreetmap.org` y
+  `nominatim.openstreetmap.org` con `User-Agent` identificable, sin `Referer`, y con
+  `proxy_cache` (7 dias teselas, 1 hora geocoding).
+- Cambios: `frontend/nginx.conf` (proxy_cache_path + locations) y
+  `frontend/src/app/features/catalogo/mapa-ubicacion-modal.component.ts` (rutas relativas).
+- Rebuild de la imagen `canchadirecta/frontend:0.1.0` y recreacion del contenedor.
+- Verificado: `/osm/tiles/15/9371/17488.png` 200 image/png (36 KB);
+  `/osm/search?q=miraflores` 200 JSON; bundle nuevo `main-EFMEDV5H.js` con `/osm/tiles/` y
+  sin referencias directas a OSM; catalogo con 133 espacios intacto.
+- Pendiente de confirmar por el usuario desde el tunnel. Si el bloqueo persistiera, seria
+  por IP del proveedor y la alternativa es cambiar de proveedor de teselas (p. ej. CARTO).
+
+## Corte 2026-11-30 - Manual v2 alineado con el codigo (JWT, paginacion, Swagger)
+
+- Se corrigieron solo los apartados 6.2.1, 6.2.2 y 6.2.4 del manual v2; formato y estructura
+  intactos, sin historiales de cambios.
+- JWT verificado: HS256 con JWK oct de 32 bytes (`scripts/jwt-key-bootstrap.ps1`), firma y
+  validacion con `smallrye.jwt.sign.key.location` / `mp.jwt.verify.publickey.location`,
+  emisor `canchadirecta`, access 1800 s, refresh opaco de 48 bytes con SHA-256 en
+  `sesion_refresh` y 30 dias, rotacion en `/auth/refresh` y revocacion por `ver` contra
+  `usuario.token_version` (`TokenRevocadoFilter`, 401 `UNAUTHENTICATED`).
+- Paginacion corregida: solo `GET /api/v1/canchas` pagina con `limite` (1-100, defecto 50) y
+  `desplazamiento`, devolviendo `X-Total-Count` con `Access-Control-Expose-Headers`; el
+  frontend (`venues.api.ts`, `catalogo.component.ts`) calcula `(pagina-1)*limite`. El resto de
+  listados solo aceptan `limite` y no informan del total (el manual decia lo contrario).
+- Swagger: `/q/openapi` (YAML; JSON con `Accept: application/json`) y `/q/swagger-ui/`,
+  segun `application.properties` (45-51).
+- Resultado: 93 paginas; PDF regenerado junto al docx.
+
+## Corte 2026-11-30 - Fotografias por cancha (3 por cancha, Pexels)
+
+- Tabla: `foto_cancha` (id_foto PK, id_cancha FK, url varchar(500), orden, principal,
+  id_cancha_principal GENERATED = `case when principal=1 then id_cancha end`, UNIQUE(id_cancha,orden)
+  y UNIQUE(id_cancha_principal)).
+- Clasificacion por nombre, descripcion, deporte asignado, superficie y caracteristicas:
+  futbol 129, futsal 3, basquet 1, voley 1, tenis 1, padel 2, fronton 1.
+- 23 URLs de Pexels verificadas (HTTP 200, image/jpeg) y revisadas visualmente en un contact
+  sheet; se descarto Picsum por completo.
+- Resultado en la BD del contenedor: 414 fotos, 138 canchas, 1 principal y 2 secundarias por
+  cancha, orden 1-2-3, sin duplicados internos.
+- Script idempotente (diff por cancha; re-ejecucion = 0 cambios) y transaccional
+  (DELETE+INSERT con FK checks off dentro de START TRANSACTION/COMMIT).
+- Validado en la UI: `/canchas/4` muestra las tres fotos de voley de arena.
+
+## Corte 2026-11-30 - Depuracion de datos, servicios y actividades
+
+- Coordenadas: no existen columnas latitud/longitud en `establecimiento`, `cancha` ni `distrito`;
+  el frontend (`ubicacion.service.ts`, `COORDENADAS_DISTRITOS`) resuelve la cercania con
+  centroides por distrito y la tabla `distrito` tiene los mismos 19 distritos, por lo que el
+  filtro por coordenadas/GPS dispone de datos para todos. No se altero la estructura.
+- Nombres depurados: 99 establecimientos y 127 canchas sin sufijos numericos (0 restantes).
+  Los genericos se renombraron como "Complejo Deportivo <Distrito>" o "Cancha de <Deporte>",
+  con sufijo corto solo cuando habia colision.
+- Servicios: a las 100 canchas con reservas se les garantizo 3 servicios coherentes con el
+  deporte (Alquiler de balon, Vestuarios, Duchas, Estacionamiento, Graderias, Arbitraje,
+  Cercado perimetral, Iluminacion nocturna), sin tocar las caracteristicas de superficie.
+  224 inserciones; 0 canchas con reservas por debajo de 3.
+- Actividades: 2 nuevas (id 24 y 25) en los complejos 1 y 2, ACTIVA y con fechas futuras.
+- Todo en una transaccion; idempotente por comprobacion de duplicados.
+
+## Corte 2026-11-30 - Latencia: fotos de Pexels optimizadas
+
+- Medido: API `/canchas` 26-84 ms, detalle 15-29 ms, SPA 26 ms, CPU de contenedores <1 % y
+  backend 380 MB. El backend no era el cuello de botella.
+- Causa: las fotos se servian a tamano original (2-4,8 MB). Un catalogo de 50 tarjetas podia
+  descargar ~150 MB.
+- Correccion: las 414 URLs de `foto_cancha` llevan ahora
+  `?auto=compress&cs=tinysrgb&w=1000&h=700&fit=crop` (132 KB frente a 3 MB por imagen, 23x menos).
+  Las tarjetas ya usaban `loading="lazy"`.
+- Pendiente de valorar: la latencia del dev tunnel (`*.devtunnels.ms`) no se puede medir desde
+  el host; si persiste, probar en local o con otro tunel.

@@ -9,10 +9,18 @@ export interface RolesDialogData {
   disponibles: string[];
 }
 
+const NOMBRES_ROLES: Record<string, string> = {
+  USER: 'Cliente',
+  OWNER: 'Propietario',
+  PLATFORM_ADMIN: 'Administrador',
+  OPERADOR: 'Operador de recepción',
+};
+
 const DESCRIPCIONES: Record<string, string> = {
   USER: 'Puede buscar canchas, reservar y reclamar.',
   OWNER: 'Puede publicar y administrar sus propios establecimientos.',
   PLATFORM_ADMIN: 'Administra propietarios, reclamos, usuarios y la operación.',
+  OPERADOR: 'Gestiona la agenda y registros en mostrador de la sede asignada.',
 };
 
 @Component({
@@ -36,7 +44,7 @@ const DESCRIPCIONES: Record<string, string> = {
               (change)="alternar(rol, $event)"
             />
             <span>
-              <strong>{{ rol }}</strong>
+              <strong>{{ nombreRol(rol) }} <small class="cd-muted">({{ rol }})</small></strong>
               <span class="cd-xs cd-muted">{{ descripcion(rol) }}</span>
             </span>
           </label>
@@ -112,6 +120,10 @@ export class AdminRolesDialogComponent {
 
   protected descripcion(rol: string): string {
     return DESCRIPCIONES[rol] ?? '';
+  }
+
+  protected nombreRol(rol: string): string {
+    return NOMBRES_ROLES[rol] ?? rol;
   }
 
   protected alternar(rol: string, event: Event): void {

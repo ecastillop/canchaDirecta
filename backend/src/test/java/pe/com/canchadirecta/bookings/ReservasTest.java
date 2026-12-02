@@ -216,7 +216,8 @@ class ReservasTest {
                 .body("[0].inicio", equalTo(inicio.toString()))
                 .body("[0].fin", equalTo(fin.toString()))
                 .body("[0].estado", equalTo("PENDIENTE"))
-                .body("[0].montoCancha", equalTo(80.00f));
+                // 2 horas x precio base 80/h = 160 (el precio base es por hora)
+                .body("[0].montoCancha", equalTo(160.00f));
     }
 
     @Test

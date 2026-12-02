@@ -573,8 +573,18 @@ export class MiResumenComponent implements OnInit {
       }),
     );
 
+    const nombresCancha = new Map<number, string>();
     const idsCancha = new Set<number>();
-    datos.reservas.filter((reserva) => this.esActiva(reserva)).forEach((reserva) => idsCancha.add(reserva.canchaId));
+    datos.reservas
+      .filter((reserva) => this.esActiva(reserva))
+      .forEach((reserva) => {
+        // El nombre viene en la reserva; solo se pide el detalle si falta.
+        if (reserva.canchaNombre) {
+          nombresCancha.set(reserva.canchaId, reserva.canchaNombre);
+        } else {
+          idsCancha.add(reserva.canchaId);
+        }
+      });
     const favoritosIds = datos.favoritosIds.slice(0, 3);
 
     const [detallesReservas, favoritos] = await Promise.all([
@@ -594,7 +604,6 @@ export class MiResumenComponent implements OnInit {
       ),
     ]);
 
-    const nombresCancha = new Map<number, string>();
     detallesReservas.forEach((detalle) => {
       if (detalle) {
         nombresCancha.set(detalle.id, detalle.nombre);

@@ -11,6 +11,7 @@ import pe.com.canchadirecta.payments.application.port.out.PagoRepositorio;
 import pe.com.canchadirecta.payments.application.port.out.PaymentGatewayPort;
 import pe.com.canchadirecta.payments.domain.model.Pago;
 import pe.com.canchadirecta.shared.application.port.out.AvisosUsuario;
+import pe.com.canchadirecta.shared.application.port.out.NotificadorCorreo;
 import pe.com.canchadirecta.shared.application.port.out.Reloj;
 import pe.com.canchadirecta.shared.domain.DomainException;
 import pe.com.canchadirecta.shared.domain.ErrorCodes;
@@ -37,15 +38,18 @@ public class PagoSimuladoService implements PagosUseCase {
     private final PaymentGatewayPort pasarela;
     private final Reloj reloj;
     private final AvisosUsuario avisos;
+    private final NotificadorCorreo notificador;
 
     @Inject
     public PagoSimuladoService(ReservaRepositorio reservas, PagoRepositorio pagos,
-                               PaymentGatewayPort pasarela, Reloj reloj, AvisosUsuario avisos) {
+                               PaymentGatewayPort pasarela, Reloj reloj, AvisosUsuario avisos,
+                               NotificadorCorreo notificador) {
         this.reservas = reservas;
         this.pagos = pagos;
         this.pasarela = pasarela;
         this.reloj = reloj;
         this.avisos = avisos;
+        this.notificador = notificador;
     }
 
     @Override
@@ -88,6 +92,8 @@ public class PagoSimuladoService implements PagosUseCase {
         if (estado == Pago.Estado.APROBADO) {
             avisos.avisar(idUsuario, "Pago aprobado",
                     "Registramos el pago de tu reserva #" + idReserva + " por " + monto + ".");
+            reservas.datosNotificacion(idReserva).ifPresent(datos -> notificador.pagoAprobado(
+                    datos.correo(), idReserva, monto));
         }
 
         return new Pago(idPago, idReserva, monto, medioPago.trim(), cobro.codigoOperacion(), estado, ahora);

@@ -125,8 +125,21 @@ export class LoginComponent {
     try {
       const { correo, password } = this.form.getRawValue();
       await this.auth.login(correo.trim(), password);
-      const destino = this.redirect() || '/';
-      await this.router.navigateByUrl(destino.startsWith('/') ? destino : '/');
+
+      const redirectParam = this.redirect();
+      let destino = redirectParam && redirectParam.startsWith('/') && redirectParam !== '/' ? redirectParam : null;
+      if (!destino) {
+        if (this.auth.isAdmin()) {
+          destino = '/admin';
+        } else if (this.auth.isOperador()) {
+          destino = '/recepcion';
+        } else if (this.auth.isOwner()) {
+          destino = '/panel';
+        } else {
+          destino = '/mi-resumen';
+        }
+      }
+      await this.router.navigateByUrl(destino);
     } catch (error) {
       const apiError: ApiError = toApiError(error);
       this.error.set(apiError.message);

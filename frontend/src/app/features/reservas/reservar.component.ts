@@ -57,7 +57,7 @@ import { CdSkeletonComponent } from '../../shared/ui/skeleton/cd-skeleton.compon
               </div>
               <div>
                 <dt>Precio cancha</dt>
-                <dd>{{ precioBase() | currency: 'PEN' : 'symbol-narrow' : '1.2-2' }}</dd>
+                <dd>{{ precioCancha() | currency: 'PEN' : 'symbol-narrow' : '1.2-2' }}</dd>
               </div>
               @if (cocheraSeleccionada(); as cochera) {
                 <div>
@@ -74,7 +74,7 @@ import { CdSkeletonComponent } from '../../shared/ui/skeleton/cd-skeleton.compon
               </div>
             </dl>
             <p class="cd-xs cd-muted">
-              Descuentos por promoción se calculan al confirmar. Pago simulado: no se cobra dinero real.
+              Descuentos por promoción se calculan al confirmar. Entorno de demostración: no se cobra dinero real.
             </p>
           </section>
 
@@ -250,7 +250,8 @@ export class ReservarComponent implements OnInit {
 
   protected readonly inicio = signal(this.query('inicio'));
   protected readonly fin = signal(this.query('fin'));
-  protected readonly precioBase = signal(Number(this.query('precio')) || 0);
+  /** Precio por hora de la franja (llega por query param desde el detalle). */
+  protected readonly precioHora = signal(Number(this.query('precio')) || 0);
   protected readonly idempotencyKey = crypto.randomUUID();
 
   protected readonly form = this.fb.group({
@@ -273,9 +274,14 @@ export class ReservarComponent implements OnInit {
     return Math.max(1, Math.round((fin - inicio) / 3_600_000));
   }
 
+  /** Precio de la cancha para toda la franja: precio por hora x horas. */
+  protected precioCancha(): number {
+    return this.precioHora() * this.horas();
+  }
+
   protected totalEstimado(): number {
     const cochera = this.cocheraSeleccionada();
-    return this.precioBase() + (cochera ? cochera.tarifaHora * this.horas() : 0);
+    return this.precioCancha() + (cochera ? cochera.tarifaHora * this.horas() : 0);
   }
 
   protected crear(): void {
@@ -305,7 +311,12 @@ export class ReservarComponent implements OnInit {
           this.enviando.set(false);
         },
         error: (error) => {
-          this.error.set(toApiError(error).message);
+          const apiError = toApiError(error);
+          if (apiError.status === 409 || apiError.code === 'FRANJA_NO_DISPONIBLE' || apiError.code === 'CONFLICTO') {
+            this.error.set('Ese horario acaba de ocuparse. Elige otra franja.');
+          } else {
+            this.error.set(apiError.message);
+          }
           this.enviando.set(false);
         },
       });
@@ -349,8 +360,8 @@ export class ReservarComponent implements OnInit {
       .then(([detalle, cocheras]) => {
         this.cancha.set(detalle);
         this.cocheras.set(cocheras);
-        if (!this.precioBase()) {
-          this.precioBase.set(detalle.precioBase * this.horas());
+        if (!this.precioHora()) {
+          this.precioHora.set(detalle.precioBase);
         }
         this.form.controls.cocheraId.valueChanges.subscribe((cocheraId) => {
           this.cocheraSeleccionada.set(cocheras.find((c) => c.id === cocheraId) ?? null);
