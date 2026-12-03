@@ -41,6 +41,12 @@
   12.1/12.2 (167 backend, 28 frontend, 153 humo y 50 casos), 13.1 (Prometheus/Grafana/
   Alertmanager), 13.2 (backup 24 h, retencion 14 dias y restore drill) y 13.4 (rollback
   entre tags). Indice actualizado con Word. Commit `39f9abf`.
+- **Manual tecnico, segunda revision (2026-12-03):** se explico el mecanismo real del
+  respaldo (contenedor con bucle de 24 h, no cron), el flujo Prometheus/Grafana/Alertmanager
+  (contenedores en la red interna, scrape cada 15 s, sin agentes en la app) y la ejecucion
+  de los pipelines de GitHub Actions (runners, eventos, MySQL 8.4, GHCR y SSH a staging).
+  Se quitaron rutas de archivo del texto nuevo y de celdas de seguridad/operacion; los
+  comandos de backup se reemplazaron por `mysqldump`/`mysql` genericos. Commit `4d91564`.
 - **Cuentas actualizadas en documentacion (2026-12-03):** `admin@canchadirecta.pe` (admin),
   `elvis.castillo.pe@gmail.com` y `jorge.chavez@gmail.com` (clientes reales),
   `propietario.dev@` y `operador.dev@`; clave `12345678`. Actualizados
