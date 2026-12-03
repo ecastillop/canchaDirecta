@@ -34,6 +34,13 @@
   `.github/workflows/security.yml`; commit `8474a3d` pusheado a
   `feature/ux-ubicacion-gestion`. Run `47225831100` en verde: Trivy, Gitleaks y npm audit OK.
   Quedan solo warnings de deprecacion de Node 20 en actions, no fallos.
+- **Manual tecnico actualizado (2026-12-03):** `docs/final/Manual_Tecnico_CanchaDirecta.docx`
+  y su copia dentro de `Proyecto_Final_CanchaDirecta.zip`. Inserciones puntuales en 2.3
+  (stack: observabilidad y CI/CD), 9.4 (Gitleaks/Trivy/npm audit/ZAP/CSP-HSTS), 11.1
+  (overrides de monitoreo y mantenimiento), 11.3 (workflows backend/security/cd y rollback),
+  12.1/12.2 (167 backend, 28 frontend, 153 humo y 50 casos), 13.1 (Prometheus/Grafana/
+  Alertmanager), 13.2 (backup 24 h, retencion 14 dias y restore drill) y 13.4 (rollback
+  entre tags). Indice actualizado con Word. Commit `39f9abf`.
 - **Cuentas actualizadas en documentacion (2026-12-03):** `admin@canchadirecta.pe` (admin),
   `elvis.castillo.pe@gmail.com` y `jorge.chavez@gmail.com` (clientes reales),
   `propietario.dev@` y `operador.dev@`; clave `12345678`. Actualizados
