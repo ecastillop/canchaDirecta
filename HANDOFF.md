@@ -3,11 +3,8 @@
 > Documento de continuidad. Permite retomar el proyecto **sin conversacion previa**.
 > Actualizar tras cada hito significativo.
 
-## 0.00 Guia de demostracion por interfaz (2026-12-03)
+## 0.00 Estado de cierre (2026-12-03)
 
-- `docs/GUIA_VALIDACION_SIMPLE.md` reescrita como **guion de demostracion sin comandos**:
-  flujo funcional por rol, pruebas, seguridad, monitoreo (Grafana/Prometheus/Alertmanager),
-  respaldos, despliegue, documentacion, preguntas orales y matriz rubrica -> evidencia.
 - Stack Docker completo levantado y verificado: frontend 200 (`8083`), health backend 200
   (`8089`), Prometheus 200 (`9090`), Grafana 200 (`3001`), Alertmanager 200 (`9093`),
   MySQL y backend `healthy`; target `canchadirecta` **UP**.
@@ -40,8 +37,8 @@
 - **Cuentas actualizadas en documentacion (2026-12-03):** `admin@canchadirecta.pe` (admin),
   `elvis.castillo.pe@gmail.com` y `jorge.chavez@gmail.com` (clientes reales),
   `propietario.dev@` y `operador.dev@`; clave `12345678`. Actualizados
-  `CUENTAS_DESARROLLO.md`, `GUIA_VALIDACION_SIMPLE.md`, `INSTALACION.md`,
-  `GUIA_LEVANTAMIENTO_LOCAL.html`, `PRUEBAS.md` y `ACCESIBILIDAD_MANUAL.md`.
+  `CUENTAS_DESARROLLO.md`, `INSTALACION.md`, `GUIA_LEVANTAMIENTO_LOCAL.html`,
+  `PRUEBAS.md` y `ACCESIBILIDAD_MANUAL.md`.
 
 ## 0.0 Cierre 2026-12-03 - Brechas de rubrica (monitoreo, mantenimiento, seguridad, despliegue)
 
