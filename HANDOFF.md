@@ -47,6 +47,12 @@
   de los pipelines de GitHub Actions (runners, eventos, MySQL 8.4, GHCR y SSH a staging).
   Se quitaron rutas de archivo del texto nuevo y de celdas de seguridad/operacion; los
   comandos de backup se reemplazaron por `mysqldump`/`mysql` genericos. Commit `4d91564`.
+- **Manual tecnico, tercera revision (2026-12-03):** se explicaron las rutas HTTP de salud
+  (`/q/health/ready`, `/api/v1/system/ping`, `/q/metrics`) como direcciones del servicio,
+  no como archivos; se explico Micrometer, el flujo Prometheus/Grafana/Alertmanager, los
+  runners de GitHub Actions, Buildx, GHCR, staging, prueba de humo, el contenedor de
+  respaldos (bucle de 24 h, volumen persistente, `mysqldump`) y las etiquetas de version.
+  Se elimino la referencia al archivo de casos en 12.2. Commit `7b2eb53`.
 - **Cuentas actualizadas en documentacion (2026-12-03):** `admin@canchadirecta.pe` (admin),
   `elvis.castillo.pe@gmail.com` y `jorge.chavez@gmail.com` (clientes reales),
   `propietario.dev@` y `operador.dev@`; clave `12345678`. Actualizados
