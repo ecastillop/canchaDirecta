@@ -32,6 +32,16 @@
   `Manual_Tecnico_CanchaDirecta.docx` solo tiene el titulo 13.1 con una linea. Si la rubrica
   evalua el informe, falta documentar el monitoreo con capturas y explicacion. Pendiente
   agregar seccion al informe/manual.
+- **CI seguridad corregido (2026-12-03):** el workflow `security` fallaba al resolver
+  `aquasecurity/trivy-action@0.28.0` (el tag real es `v0.36.0`). Corregido en
+  `.github/workflows/security.yml`; commit `8474a3d` pusheado a
+  `feature/ux-ubicacion-gestion`. Run `47225831100` en verde: Trivy, Gitleaks y npm audit OK.
+  Quedan solo warnings de deprecacion de Node 20 en actions, no fallos.
+- **Cuentas actualizadas en documentacion (2026-12-03):** `admin@canchadirecta.pe` (admin),
+  `elvis.castillo.pe@gmail.com` y `jorge.chavez@gmail.com` (clientes reales),
+  `propietario.dev@` y `operador.dev@`; clave `12345678`. Actualizados
+  `CUENTAS_DESARROLLO.md`, `GUIA_VALIDACION_SIMPLE.md`, `INSTALACION.md`,
+  `GUIA_LEVANTAMIENTO_LOCAL.html`, `PRUEBAS.md` y `ACCESIBILIDAD_MANUAL.md`.
 
 ## 0.0 Cierre 2026-12-03 - Brechas de rubrica (monitoreo, mantenimiento, seguridad, despliegue)
 
