@@ -1,0 +1,18 @@
+# Alertmanager: recibe las alertas de Prometheus y las entrega a un receptor.
+# En esta demo el receptor es un "sink" HTTP (`alert-sink`) que registra el payload;
+# en produccion se sustituye por correo/Slack/PagerDuty con sus credenciales.
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: default
+  group_by: ['alertname']
+  group_wait: 10s
+  group_interval: 5m
+  repeat_interval: 4h
+
+receivers:
+  - name: default
+    webhook_configs:
+      - url: http://alert-sink:8080/alerts
+        send_resolved: true

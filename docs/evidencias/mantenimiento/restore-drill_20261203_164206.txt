@@ -1,0 +1,27 @@
+CanchaDirecta - Evidencia de restore drill
+==========================================
+Fecha                : 2026-12-03 16:42:06
+Contenedor MySQL     : canchadirecta-mysql-1
+Backup probado       : D:\ecastillo\UTP\Ciclo 6\Curso Integrador I\proyecto\canchadirecta\db\backups\canchadirecta_20261203_164123.sql
+Tamano backup        : 787838 bytes
+Fecha backup         : 2026-12-03 16:41:24
+Base temporal        : canchadirecta_restore_test (creada y eliminada en este ensayo)
+Base real            : canchadirecta (solo lectura de conteos)
+
+Conteos restaurados en la base temporal:
+  usuario : 225
+  reserva : 793
+  cancha  : 139
+
+Conteos de la base real antes del ensayo:
+  usuario : 225
+  reserva : 793
+  cancha  : 139
+
+Conteos de la base real despues del ensayo:
+  usuario : 225
+  reserva : 793
+  cancha  : 139
+
+Base real sin cambios : True
+Resultado             : OK - restauracion y verificacion completadas

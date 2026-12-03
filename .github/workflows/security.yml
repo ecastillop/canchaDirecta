@@ -1,0 +1,113 @@
+name: security
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Semanal: lunes 06:00 UTC
+    - cron: '0 6 * * 1'
+
+permissions:
+  contents: read
+  security-events: write
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  trivy-filesystem:
+    name: Trivy (filesystem)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Escanear sistema de archivos con Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          scanners: vuln
+          format: sarif
+          output: trivy-results.sarif
+          exit-code: '1'
+          ignore-unfixed: true
+
+      - name: Subir resultados SARIF a code scanning
+        if: always()
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-results.sarif
+          category: trivy-filesystem
+
+  gitleaks:
+    name: Gitleaks (secretos)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detectar secretos con Gitleaks
+        # Bloquea el pipeline si hay secretos fuera de la allowlist (.gitleaks.toml).
+        run: |
+          docker run --rm -v "$PWD:/path" zricethezav/gitleaks:latest \
+            detect --source /path --config /path/.gitleaks.toml --report-format sarif \
+            --report-path /path/gitleaks.sarif --redact --no-banner --verbose
+
+      - name: Detectar secretos en el arbol de trabajo
+        # Cubre archivos nuevos/modificados aun no commiteados.
+        run: |
+          docker run --rm -v "$PWD:/path" zricethezav/gitleaks:latest \
+            detect --source /path --config /path/.gitleaks.toml --no-git \
+            --redact --no-banner --verbose
+
+      - name: Subir informe de Gitleaks
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitleaks-sarif
+          path: gitleaks.sarif
+          if-no-files-found: warn
+
+  npm-audit:
+    name: npm audit (frontend)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Auditar dependencias de produccion
+        run: |
+          set +e
+          npm audit --omit=dev --audit-level=high > npm-audit.txt 2>&1
+          code=$?
+          cat npm-audit.txt
+          exit $code
+
+      - name: Subir informe de npm audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-audit
+          path: frontend/npm-audit.txt
+          if-no-files-found: warn

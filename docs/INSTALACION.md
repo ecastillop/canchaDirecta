@@ -3,7 +3,9 @@
 Guia completa para levantar CanchaDirecta en un equipo nuevo, con dos caminos:
 
 - **A. Desde el codigo**: MySQL + backend Quarkus + frontend Angular, con migraciones Flyway.
-- **B. Desde el volcado**: restaurar `db/canchadirecta.sql` (esquema + datos) y arrancar.
+- **B. Desde un volcado local**: restaurar `db/canchadirecta.sql` (esquema + datos) y
+  arrancar. Ese archivo **no se versiona** (contiene datos de demo y hashes); si no existe,
+  generalo con `scripts/db-export.ps1` desde una base ya migrada.
 
 El volcado y la guia cubren todo lo necesario para reconstruir el sistema.
 
@@ -87,7 +89,8 @@ cliente, 4 sedes, 16 canchas, reservas, bloqueo, reclamo y actividad.
 
 ### 4.3 Camino B: restaurar el volcado `db/canchadirecta.sql`
 
-El repositorio incluye un volcado completo (esquema + datos) generado con `db-export.ps1`:
+El volcado completo (esquema + datos) se genera con `db-export.ps1` y queda **local**
+(`db/canchadirecta.sql` esta en `.gitignore` por contener PII y hashes). Si ya existe:
 
 ```powershell
 .\scripts\db-import.ps1 -Force
@@ -206,7 +209,7 @@ Resultados esperados y detalle: [`PRUEBAS.md`](PRUEBAS.md) y [`RESULTADOS_PRUEBA
 ```
 backend/                Quarkus + Flyway (migraciones V1..V18)
 frontend/               Angular 22
-db/canchadirecta.sql    volcado completo (esquema + datos)
+db/canchadirecta.sql    volcado local (no versionado; PII + hashes)
 scripts/
   db-bootstrap-safe.ps1 crea base y usuarios
   db-export.ps1         exporta a .sql

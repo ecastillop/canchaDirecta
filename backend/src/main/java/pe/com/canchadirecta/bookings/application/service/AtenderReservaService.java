@@ -11,6 +11,7 @@ import pe.com.canchadirecta.shared.application.port.out.AvisosUsuario;
 import pe.com.canchadirecta.shared.application.port.out.NotificadorCorreo;
 import pe.com.canchadirecta.shared.application.port.out.PoliticaReembolso;
 import pe.com.canchadirecta.shared.application.port.out.Reloj;
+import pe.com.canchadirecta.shared.application.port.out.MetricasNegocio;
 import pe.com.canchadirecta.shared.domain.DomainException;
 import pe.com.canchadirecta.shared.domain.ErrorCodes;
 
@@ -45,15 +46,18 @@ public class AtenderReservaService implements AtenderReservaUseCase {
     private final Reloj reloj;
     private final AvisosUsuario avisos;
     private final NotificadorCorreo notificador;
+    private final MetricasNegocio metricas;
 
     @Inject
     public AtenderReservaService(ReservaRepositorio reservas, PoliticaReembolso reembolsos, Reloj reloj,
-                                 AvisosUsuario avisos, NotificadorCorreo notificador) {
+                                 AvisosUsuario avisos, NotificadorCorreo notificador,
+                                 MetricasNegocio metricas) {
         this.reservas = reservas;
         this.reembolsos = reembolsos;
         this.reloj = reloj;
         this.avisos = avisos;
         this.notificador = notificador;
+        this.metricas = metricas;
     }
 
     @Override
@@ -68,6 +72,8 @@ public class AtenderReservaService implements AtenderReservaUseCase {
         Reserva pendiente = pendienteAtendible(idReserva, idUsuario, true);
         reservas.cambiarEstado(idReserva, pendiente.estado(), Reserva.Estado.CONFIRMADA,
                 "Confirmada por el propietario");
+        // Metrica de negocio: la reserva paso efectivamente a CONFIRMADA.
+        metricas.reservaConfirmada();
         avisos.avisar(pendiente.idUsuario(), "Reserva confirmada",
                 "Tu reserva #" + idReserva + " fue confirmada por el establecimiento.");
         reservas.datosNotificacion(idReserva).ifPresent(datos -> notificador.reservaConfirmada(
@@ -82,6 +88,8 @@ public class AtenderReservaService implements AtenderReservaUseCase {
         Reserva pendiente = pendienteAtendible(idReserva, null, false);
         reservas.cambiarEstado(idReserva, pendiente.estado(), Reserva.Estado.CONFIRMADA,
                 "Confirmada por administracion");
+        // Metrica de negocio: la reserva paso efectivamente a CONFIRMADA.
+        metricas.reservaConfirmada();
         avisos.avisar(pendiente.idUsuario(), "Reserva confirmada",
                 "Tu reserva #" + idReserva + " fue confirmada por la plataforma.");
         reservas.datosNotificacion(idReserva).ifPresent(datos -> notificador.reservaConfirmada(

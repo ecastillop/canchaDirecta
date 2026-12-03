@@ -15,6 +15,7 @@ import pe.com.canchadirecta.shared.application.port.out.ConfiguracionPlataforma;
 import pe.com.canchadirecta.shared.application.port.out.NotificadorCorreo;
 import pe.com.canchadirecta.shared.application.port.out.PromocionesCancha;
 import pe.com.canchadirecta.shared.application.port.out.Reloj;
+import pe.com.canchadirecta.shared.application.port.out.MetricasNegocio;
 import pe.com.canchadirecta.shared.domain.DomainException;
 import pe.com.canchadirecta.shared.domain.ErrorCodes;
 
@@ -55,15 +56,18 @@ public class CrearReservaService implements ReservasUseCase {
     private final Reloj reloj;
     private final ConfiguracionPlataforma configuracion;
     private final NotificadorCorreo notificador;
+    private final MetricasNegocio metricas;
 
     @Inject
     public CrearReservaService(ReservaRepositorio reservas, PromocionesCancha promociones, Reloj reloj,
-                               ConfiguracionPlataforma configuracion, NotificadorCorreo notificador) {
+                               ConfiguracionPlataforma configuracion, NotificadorCorreo notificador,
+                               MetricasNegocio metricas) {
         this.reservas = reservas;
         this.promociones = promociones;
         this.reloj = reloj;
         this.configuracion = configuracion;
         this.notificador = notificador;
+        this.metricas = metricas;
     }
 
     @Override
@@ -152,6 +156,8 @@ public class CrearReservaService implements ReservasUseCase {
         final Long idCreado = id;
         reservas.datosNotificacion(idCreado).ifPresent(datos -> notificador.reservaRegistrada(
                 datos.correo(), idCreado, datos.canchaNombre(), franja.inicio(), franja.fin(), totalNotificar));
+        // Metrica de negocio: solo se cuenta la creacion efectiva, no el retorno idempotente previo.
+        metricas.reservaCreada();
         return new Reserva(id, command.idUsuario(), command.idCancha(), franja,
                 montoCancha, descuento.monto(), Reserva.Estado.PENDIENTE, ahora, cocheraReservada);
     }

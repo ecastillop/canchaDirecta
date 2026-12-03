@@ -3,6 +3,52 @@
 > Documento de continuidad. Permite retomar el proyecto **sin conversacion previa**.
 > Actualizar tras cada hito significativo.
 
+## 0.0 Cierre 2026-12-03 - Brechas de rubrica (monitoreo, mantenimiento, seguridad, despliegue)
+
+Se cerraron los cuatro frentes tecnicos que estaban en ~70 %. Evidencia y comandos:
+
+- **Monitoreo (5 pts)**: Micrometer + Prometheus (`/q/metrics`), contadores de negocio
+  (`reservas.creadas/confirmadas`, `pagos.aprobados/rechazados`), logs **JSON** en prod
+  (`quarkus-logging-json`), `compose.monitoring.yml` con Prometheus, **Alertmanager**,
+  Grafana y sink de alertas, todos publicados solo en **127.0.0.1**; 4 reglas y dashboard
+  provisionado. Entrega verificada: alerta de prueba -> `POST /alerts` 200 al sink.
+  Evidencia: `docs/MONITOREO.md`,
+  `docs/evidencias/monitoreo/verificacion-20261203.txt`,
+  `docs/evidencias/monitoreo/alertmanager-entrega-20261203.txt`.
+- **Mantenimiento (5 pts)**: servicio **`backup`** de `compose.maintenance.yml` que
+  respalda al arrancar y cada 24 h con retencion (evidencia: dump de 800 961 bytes),
+  mas `backup.ps1`/`backup-schedule.ps1`/`backup.sh` y `backup-restore-drill.ps1`.
+  Restore drill OK (usuario=225, reserva=793, cancha=139) sin tocar la base real.
+  Evidencia: `docs/MANTENIMIENTO.md`,
+  `docs/evidencias/mantenimiento/restore-drill_20261203_164206.txt`.
+- **Pruebas y seguridad (2 pts)**: Gitleaks **0 leaks** (`.gitleaks.toml`), Trivy image
+  backend y frontend **0 HIGH/CRITICAL** (frontend corregido con `nginx:1.29-alpine` +
+  `apk upgrade`; antes 80), `npm audit` 0, ZAP baseline **0 FAIL / 1 Medium (CSP) / 3 Low / 63 PASS**
+  (CSP/HSTS/COEP pendientes, documentados); CI `.github/workflows/security.yml`
+  **bloqueante** (Trivy exit-code 1, Gitleaks/npm audit sin continue-on-error) y
+  cabeceras de seguridad en nginx. El dump `db/canchadirecta.sql` **dejo de versionarse**
+  (`git rm --cached` + `.gitignore`) por contener PII/hashes. Evidencia:
+  `docs/PRUEBAS_SEGURIDAD.md`, `docs/evidencias/seguridad/`.
+- **Despliegue (2 pts)**: `compose.staging.yml`, `deploy-staging.ps1`, `rollback.ps1`,
+  `.github/workflows/cd.yml` (GHCR + deploy opcional por SSH), `deploy/README.md`,
+  `docs/DESPLIEGUE.md`. Deploy y rollback reales con smoke **153/153**; rollback entre
+  dos tags (`0.1.0` -> `c51cec3` -> `0.1.0`) con health OK. Evidencia:
+  `docs/evidencias/despliegue/rollback-20261203_165237.txt` y
+  `docs/evidencias/despliegue/rollback-dos-tags-20261203.txt`.
+- **Validaciones**: `mvnw -Dtest=ArquitecturaTest test` OK; `mvnw -DskipTests package` OK;
+  `smoke.ps1` **153/153**; compose config (monitoreo/staging) OK; YAML de workflows OK;
+  scripts PowerShell y Bash con sintaxis OK.
+- **Correcciones tras QA/auditoria**: `Permissions-Policy` ahora `geolocation=(self)`
+  (antes bloqueaba el GPS de la app); CI de seguridad **bloqueante** (Trivy exit 1,
+  Gitleaks historial + arbol, npm audit con `exit $code`); MySQL/backend publicados solo
+  en loopback; backup atomico (`.tmp` + `mv`); CD ejecuta tests antes de construir;
+  `MetricasNegocio` movido a puerto de aplicacion; recepcion incrementa confirmadas/pagos;
+  dump con PII **fuera de Git** (purga de historial pendiente con `git filter-repo`).
+- **Pendiente para 20/20**: sustentacion oral (2 pts, en vivo), evidencia de avances y
+  retroalimentacion de talleres, y defensa de autoria. Riesgo aceptado DS-0002 (frontend
+  root) documentado; Trivy fs con `429` de Maven Central cubierto por escaneo de imagenes
+  y por CI con cache.
+
 ## 0. Mirada hacia adelante (corte 2026-12-01) - Correo real por SMTP
 
 - **Envio de correos real (verificacion + recuperacion de contrasena)**:
@@ -166,9 +212,10 @@
   menú móvil (el modo se cambia con el botón de la cabecera); corregidos el tip, las fechas de
   actividad, los badges, los avatares, la barra de comparación y el botón “Ingresar” del menú al
   pasar el cursor.
-- Base de datos reproducible (2026-10-19): volcado completo en `db/canchadirecta.sql` (45 tablas y
-  datos), con `scripts/db-export.ps1` / `scripts/db-import.ps1`; guia de instalacion desde cero en
-  `docs/INSTALACION.md`.
+- Base de datos reproducible (2026-10-19): volcado completo **local y no versionado** en
+  `db/canchadirecta.sql` (45 tablas y datos; incluye hashes y PII de demo, por eso esta en
+  `.gitignore`), con `scripts/db-export.ps1` / `scripts/db-import.ps1`; guia de instalacion
+  desde cero en `docs/INSTALACION.md`.
 - Ficha de espacio implementada (2026-10-18): `GET /api/v1/establecimientos/{id}/ficha`,
   ruta `/establecimientos/:id` y enlace desde el detalle de cancha.
 - Actividades reales implementadas (2026-10-18): migración `V14`, API de actividades e

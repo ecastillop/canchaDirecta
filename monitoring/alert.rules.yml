@@ -1,0 +1,55 @@
+# ============================================================================
+# CanchaDirecta - Reglas de alerta de Prometheus
+# Se evaluan cada 15s (evaluation_interval de prometheus.yml).
+# ============================================================================
+groups:
+  - name: canchadirecta
+    rules:
+      # El backend no responde al scrape (contenedor caido o no saludable).
+      - alert: BackendDown
+        expr: up{job="canchadirecta"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Backend CanchaDirecta caido"
+          description: "Prometheus lleva mas de 1 minuto sin poder scrapear {{ $labels.instance }}."
+
+      # Mas del 5% de respuestas HTTP son 5xx en los ultimos 5 minutos.
+      - alert: High5xxRate
+        expr: |
+          sum(rate(http_server_requests_seconds_count{job="canchadirecta",status=~"5.."}[5m]))
+            /
+          sum(rate(http_server_requests_seconds_count{job="canchadirecta"}[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Tasa alta de errores 5xx"
+          description: "Mas del 5% de las peticiones devuelven 5xx durante 5 minutos."
+
+      # La latencia p95 del servidor HTTP supera 1 segundo durante 5 minutos.
+      - alert: HighP95Latency
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(http_server_requests_seconds_bucket{job="canchadirecta"}[5m])) by (le)
+          ) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Latencia p95 elevada"
+          description: "El percentil 95 de latencia supera 1 segundo durante 5 minutos."
+
+      # El heap JVM usado supera el 85% del maximo.
+      - alert: JvmHeapHigh
+        expr: |
+          sum(jvm_memory_used_bytes{job="canchadirecta",area="heap"})
+            /
+          sum(jvm_memory_max_bytes{job="canchadirecta",area="heap"}) > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Heap JVM alto"
+          description: "El uso de heap supera el 85% del maximo durante 5 minutos."

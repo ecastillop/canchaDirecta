@@ -1,0 +1,10 @@
+CanchaDirecta - Evidencia de monitoreo (2026-12-03)
+==================================================
+GET /q/metrics : HTTP 200
+Prometheus target: http://backend:8080/q/metrics health=up
+Prometheus rules : canchadirecta=4
+Grafana health   : {"database":"ok","version":"11.2.0","commit":"2a88694fd3ced0335bf3726cc5d0adc2d1858855"}
+Grafana datasource: Prometheus (prometheus) default=True
+Grafana dashboard : CanchaDirecta CanchaDirecta - Monitoreo
+Metrica negocio   : reservas_creadas_total 10.0
+Metricas tras smoke final: reservas_creadas_total 10.0

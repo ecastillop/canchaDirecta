@@ -14,8 +14,8 @@ services:
       MYSQL_USER: ${MYSQL_USER:-canchadirecta_app}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?definir en .env}
     ports:
-      # Puerto del host libre (3307/3308 ocupados por otros procesos).
-      - "${MYSQL_HOST_PORT:-3309}:3306"
+      # Solo loopback: la BD no debe quedar accesible desde la red.
+      - "127.0.0.1:${MYSQL_HOST_PORT:-3309}:3306"
     volumes:
       - cd-mysql-data:/var/lib/mysql
     healthcheck:

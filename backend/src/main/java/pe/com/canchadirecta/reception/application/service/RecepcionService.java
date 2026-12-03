@@ -20,6 +20,7 @@ import pe.com.canchadirecta.reception.application.dto.ResumenTurno;
 import pe.com.canchadirecta.reception.application.port.in.RecepcionUseCase;
 import pe.com.canchadirecta.reception.application.port.out.RecepcionRepositorio;
 import pe.com.canchadirecta.shared.application.port.out.AvisosUsuario;
+import pe.com.canchadirecta.shared.application.port.out.MetricasNegocio;
 import pe.com.canchadirecta.shared.application.port.out.Reloj;
 import pe.com.canchadirecta.shared.domain.DomainException;
 import pe.com.canchadirecta.shared.domain.ErrorCodes;
@@ -56,12 +57,13 @@ public class RecepcionService implements RecepcionUseCase {
     private final PagoRepositorio pagos;
     private final Reloj reloj;
     private final AvisosUsuario avisos;
+    private final MetricasNegocio metricas;
     private final ZoneId zona;
 
     @Inject
     public RecepcionService(RecepcionRepositorio recepcion, ReservasUseCase reservas,
                             ReservaRepositorio reservaRepositorio, PagoRepositorio pagos, Reloj reloj,
-                            AvisosUsuario avisos,
+                            AvisosUsuario avisos, MetricasNegocio metricas,
                             @ConfigProperty(name = "cd.zona-horaria", defaultValue = "America/Lima")
                             String zonaHoraria) {
         this.recepcion = recepcion;
@@ -70,6 +72,7 @@ public class RecepcionService implements RecepcionUseCase {
         this.pagos = pagos;
         this.reloj = reloj;
         this.avisos = avisos;
+        this.metricas = metricas;
         this.zona = ZoneId.of(zonaHoraria);
     }
 
@@ -233,6 +236,7 @@ public class RecepcionService implements RecepcionUseCase {
         Long idPago = pagos.registrarPago(reserva.id(), monto, medio, codigo(codigoOperacion),
                 Pago.Estado.APROBADO, ahora);
         pagos.registrarEvento(reserva.id(), idPago, "APROBADO", "Pago recibido en recepcion");
+        metricas.pagoAprobado();
         avisos.avisar(reserva.idUsuario(), "Pago registrado",
                 "Recepcion registro el pago de tu reserva #" + reserva.id() + " por " + monto + ".");
     }
@@ -248,6 +252,7 @@ public class RecepcionService implements RecepcionUseCase {
         }
         reservaRepositorio.cambiarEstado(reserva.id(), Reserva.Estado.PENDIENTE,
                 Reserva.Estado.CONFIRMADA, MOTIVO_CONFIRMACION);
+        metricas.reservaConfirmada();
         avisos.avisar(reserva.idUsuario(), "Reserva confirmada",
                 "Recepcion confirmo tu reserva #" + reserva.id() + " al recibir el pago.");
     }
