@@ -3,6 +3,36 @@
 > Documento de continuidad. Permite retomar el proyecto **sin conversacion previa**.
 > Actualizar tras cada hito significativo.
 
+## 0.00 Guia de demostracion por interfaz (2026-12-03)
+
+- `docs/GUIA_VALIDACION_SIMPLE.md` reescrita como **guion de demostracion sin comandos**:
+  flujo funcional por rol, pruebas, seguridad, monitoreo (Grafana/Prometheus/Alertmanager),
+  respaldos, despliegue, documentacion, preguntas orales y matriz rubrica -> evidencia.
+- Stack Docker completo levantado y verificado: frontend 200 (`8083`), health backend 200
+  (`8089`), Prometheus 200 (`9090`), Grafana 200 (`3001`), Alertmanager 200 (`9093`),
+  MySQL y backend `healthy`; target `canchadirecta` **UP**.
+- Cuentas verificadas en la base actual (no `demo@`): `admin@canchadirecta.pe` (admin),
+  `elvis.castillo.pe@gmail.com` y `jorge.chavez@gmail.com` (clientes), `propietario.dev@`,
+  `operador.dev@`, todas con clave `12345678`. No ejecutar `demo-reset` antes de una demo:
+  borra la base actual.
+- `docs/final/Casos_de_Prueba_CanchaDirectaFC.xlsx`: corregida la hoja **Reporte**
+  (las formulas apuntaban a `[1]`, libro externo inexistente, y mostraban `#VALUE!`).
+  Ahora calcula 46 Pass / 3 Block / 1 Fail / 50 total. Respaldo previo en `%TEMP%`.
+- `smoke.ps1` reejecutado: **153/153 OK** con `-DbPort 3309` (base de Docker). Sin ese
+  parametro usa el MySQL del host (3306) y produce falsos 403 en los pasos de admin.
+- No existe una pantalla de salud dentro de `/admin`; el monitor visual es el dashboard
+  **CanchaDirecta - Monitoreo** de Grafana (`/d/canchadirecta-monitoring`) y el endpoint
+  `/q/health/ready`. Si se exige dentro de la app, queda como mejora a implementar.
+- **Aclaracion para sustentacion (2026-12-03):** Grafana, Prometheus y Alertmanager no son
+  servicios de terceros; corren en `compose.monitoring.yml` dentro del mismo Docker. El
+  backend expone `/q/metrics` y `/q/health` con Micrometer. Pendiente decision del usuario:
+  mantener solo el stack externo o agregar una pantalla "Estado del sistema" en `/admin`.
+- **Hallazgo de documentacion (2026-12-03):** `docs/final/Final-Canchas Deportivas.docx` no
+  menciona monitoreo/Prometheus/Grafana (0 coincidencias) y
+  `Manual_Tecnico_CanchaDirecta.docx` solo tiene el titulo 13.1 con una linea. Si la rubrica
+  evalua el informe, falta documentar el monitoreo con capturas y explicacion. Pendiente
+  agregar seccion al informe/manual.
+
 ## 0.0 Cierre 2026-12-03 - Brechas de rubrica (monitoreo, mantenimiento, seguridad, despliegue)
 
 Se cerraron los cuatro frentes tecnicos que estaban en ~70 %. Evidencia y comandos:

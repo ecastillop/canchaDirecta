@@ -164,13 +164,17 @@ Requiere Docker Desktop en ejecucion. En Windows el contenedor llega al MySQL de
 
 | Perfil | Correo | Clave |
 |---|---|---|
-| Superadministrador dev | `elvis@canchadirecta.pe` | `12345678` |
-| Cliente dev | `cliente.dev@canchadirecta.pe` | `12345678` |
-| Propietario dev | `propietario.dev@canchadirecta.pe` | `12345678` |
-| Operador dev | `operador.dev@canchadirecta.pe` | `12345678` |
-| Cliente demo | `cliente@canchadirecta.pe` | `DemoCancha2026` |
-| Propietario demo | `propietario@canchadirecta.pe` | `DemoCancha2026` |
-| Operador demo | `operador@canchadirecta.pe` | `DemoCancha2026` |
+| Superadministrador | `admin@canchadirecta.pe` | `12345678` |
+| Cliente real | `elvis.castillo.pe@gmail.com` | `12345678` |
+| Cliente alterno | `jorge.chavez@gmail.com` | `12345678` |
+| Propietario | `propietario.dev@canchadirecta.pe` | `12345678` |
+| Operador | `operador.dev@canchadirecta.pe` | `12345678` |
+| Cliente demo* | `cliente@canchadirecta.pe` | `DemoCancha2026` |
+| Propietario demo* | `propietario@canchadirecta.pe` | `DemoCancha2026` |
+| Operador demo* | `operador@canchadirecta.pe` | `DemoCancha2026` |
+
+\* Las cuentas demo solo existen despues de ejecutar `.\scripts\demo-reset.ps1 -Force`, que
+borra la base actual.
 
 Detalle y creacion de nuevas cuentas: [`CUENTAS_DESARROLLO.md`](CUENTAS_DESARROLLO.md) y
 `scripts/usuario-dev.ps1`.
