@@ -62,6 +62,16 @@
 - **Conteo backend corregido (2026-12-03):** el pipeline de GitHub Actions muestra
   `Tests run: 166`, no 167. Se corrigio el manual tecnico (12.1 y 12.2) y el ZIP; commit
   `90c7c89`. La guia local usa 166 para que coincida con la evidencia visual.
+- **Validacion de telefono (2026-12-04):** el dominio `Usuario` ahora acepta solo digitos,
+  espacios, guiones, parentesis y un `+` inicial; exige al menos un digito. Letras o texto
+  devuelven 400 `VALIDATION_ERROR`; `+51 987-654-321` devuelve 201. Se agregaron 2 pruebas
+  (`RegistroUsuarioTest`), por lo que el pipeline paso a **168/168**. Commit `2fbd627`.
+- **UI de busqueda y comparacion (2026-12-04):** las etiquetas de la tarjeta de busqueda
+  usan `--cd-color-teal` (#167a70) para mejorar contraste; la comparacion muestra las
+  caracteristicas como lista y ya no imprime `null`. Verificado en navegador. Commit
+  `3047c0d`.
+- **Documentacion 168 (2026-12-04):** manual tecnico (12.1/12.2), ZIP y evidencia local
+  `backend-tests-20261203.txt` actualizados a 168 pruebas.
 - **Cuentas actualizadas en documentacion (2026-12-03):** `admin@canchadirecta.pe` (admin),
   `elvis.castillo.pe@gmail.com` y `jorge.chavez@gmail.com` (clientes reales),
   `propietario.dev@` y `operador.dev@`; clave `12345678`. Actualizados
