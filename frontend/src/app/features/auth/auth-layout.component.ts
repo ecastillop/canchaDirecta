@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
+import { CdIconComponent } from '../../shared/ui/icon/cd-icon.component';
 
 @Component({
   selector: 'app-auth-layout',
-  imports: [RouterOutlet, RouterLink],
+  imports: [RouterOutlet, RouterLink, CdIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a class="cd-skip-link" href="#contenido">Saltar al contenido</a>
@@ -28,8 +29,9 @@ import { RouterLink, RouterOutlet } from '@angular/router';
         </div>
       </aside>
       <main id="contenido" tabindex="-1" class="contenido">
-        <a routerLink="/" class="volver-inicio">
-          <span aria-hidden="true">←</span> Volver al inicio
+        <a routerLink="/" class="volver-inicio" aria-label="Volver al inicio">
+          <cd-icon name="arrow-left" [size]="18" />
+          <span>Inicio</span>
         </a>
         <section class="tarjeta" aria-labelledby="titulo-acceso">
           <router-outlet />
@@ -181,17 +183,30 @@ import { RouterLink, RouterOutlet } from '@angular/router';
     .volver-inicio {
       display: none;
       align-items: center;
-      gap: 6px;
-      justify-self: start;
-      width: min(450px, 100%);
-      min-height: 44px;
-      color: var(--cd-color-teal, #167a70);
+      gap: 8px;
+      min-height: 42px;
+      padding: 0 14px 0 10px;
+      border: 1px solid var(--cd-color-border);
+      border-radius: 999px;
+      background: var(--cd-color-surface);
+      color: var(--cd-color-text);
       font-size: var(--cd-text-sm);
       font-weight: 700;
       text-decoration: none;
+      box-shadow: var(--cd-shadow-1);
+      transition: color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+    .volver-inicio cd-icon {
+      color: var(--cd-color-teal, #167a70);
     }
     .volver-inicio:hover {
-      text-decoration: underline;
+      color: var(--cd-color-teal, #167a70);
+      border-color: var(--cd-color-teal, #167a70);
+      transform: translateX(-1px);
+    }
+    .volver-inicio:focus-visible {
+      outline: 2px solid var(--cd-color-teal, #167a70);
+      outline-offset: 2px;
     }
     @media (max-width: 900px) {
       .marco {
@@ -201,10 +216,15 @@ import { RouterLink, RouterOutlet } from '@angular/router';
         display: none;
       }
       .contenido {
+        position: relative;
         min-height: 100dvh;
+        padding-top: 76px;
       }
       .volver-inicio {
         display: inline-flex;
+        position: absolute;
+        top: 16px;
+        left: 16px;
       }
     }
   `,

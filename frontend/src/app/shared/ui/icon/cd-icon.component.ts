@@ -5,6 +5,7 @@ export type IconName =
   | 'star'
   | 'heart'
   | 'arrow'
+  | 'arrow-left'
   | 'calendar'
   | 'clock'
   | 'check'
@@ -45,6 +46,9 @@ export type IconName =
         }
         @case ('arrow') {
           <path d="M5 12h14M13 6l6 6-6 6" />
+        }
+        @case ('arrow-left') {
+          <path d="M19 12H5m6 6-6-6 6-6" />
         }
         @case ('calendar') {
           <rect x="3" y="5" width="18" height="16" rx="2" />
