@@ -8,11 +8,15 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Agregado de dominio Usuario. Java puro: sin anotaciones de framework.
  */
 public final class Usuario {
+
+    /** Solo digitos, espacios, guiones, parentesis y un '+' inicial para el codigo de pais. */
+    private static final Pattern TELEFONO_PERMITIDO = Pattern.compile("^\\+?[0-9\\s()\\-]+$");
 
     private final Long id;
     private final String nombres;
@@ -101,6 +105,11 @@ public final class Usuario {
         String t = telefono.trim();
         if (t.length() > 20) {
             throw new DomainException(ErrorCodes.DATOS_INVALIDOS, "El telefono supera 20 caracteres.");
+        }
+        boolean tieneDigito = t.chars().anyMatch(c -> c >= '0' && c <= '9');
+        if (!TELEFONO_PERMITIDO.matcher(t).matches() || !tieneDigito) {
+            throw new DomainException(ErrorCodes.DATOS_INVALIDOS,
+                    "El telefono solo admite numeros, espacios, guiones, parentesis y el simbolo + al inicio.");
         }
         return t;
     }

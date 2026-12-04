@@ -4,6 +4,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import static io.restassured.RestAssured.given;
@@ -73,6 +74,34 @@ class RegistroUsuarioTest {
                 .then()
                 .statusCode(400)
                 .body("code", equalTo("VALIDATION_ERROR"));
+    }
+
+    @Test
+    void rechazaTelefonoConLetrasCon400() {
+        String correo = "tel-letras." + System.nanoTime() + "@canchadirecta.pe";
+        Map<String, Object> body = new HashMap<>(cuerpo(correo, "ClaveSegura123", "ClaveSegura123"));
+        body.put("telefono", "guion sin corriente");
+
+        given().contentType(ContentType.JSON)
+                .body(body)
+                .when().post("/api/v1/auth/register")
+                .then()
+                .statusCode(400)
+                .body("code", equalTo("VALIDATION_ERROR"))
+                .body("detail", containsString("telefono"));
+    }
+
+    @Test
+    void aceptaTelefonoConFormatoInternacional() {
+        String correo = "tel-intl." + System.nanoTime() + "@canchadirecta.pe";
+        Map<String, Object> body = new HashMap<>(cuerpo(correo, "ClaveSegura123", "ClaveSegura123"));
+        body.put("telefono", "+51 987-654-321");
+
+        given().contentType(ContentType.JSON)
+                .body(body)
+                .when().post("/api/v1/auth/register")
+                .then()
+                .statusCode(201);
     }
 
     @Test
