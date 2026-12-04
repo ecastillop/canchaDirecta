@@ -53,6 +53,15 @@
   runners de GitHub Actions, Buildx, GHCR, staging, prueba de humo, el contenedor de
   respaldos (bucle de 24 h, volumen persistente, `mysqldump`) y las etiquetas de version.
   Se elimino la referencia al archivo de casos en 12.2. Commit `7b2eb53`.
+- **Guia local de exposicion (2026-12-03):** `C:\Users\ecastillo\Desktop\GUIA_VALIDACION_SIMPLE.md`
+  reescrita como guia de demostracion visual: cada afirmacion indica que abrir y que debe
+  verse en pantalla (app, Grafana/Prometheus/Alertmanager, Docker Desktop, GitHub Actions,
+  Excel de casos). Se generaron en el Escritorio `backend-tests-20261203.txt`,
+  `frontend-tests-20261203.txt` (28/28) y `smoke-tests-20261203.txt` (153/153). El archivo
+  no se versiona en el repositorio.
+- **Conteo backend corregido (2026-12-03):** el pipeline de GitHub Actions muestra
+  `Tests run: 166`, no 167. Se corrigio el manual tecnico (12.1 y 12.2) y el ZIP; commit
+  `90c7c89`. La guia local usa 166 para que coincida con la evidencia visual.
 - **Cuentas actualizadas en documentacion (2026-12-03):** `admin@canchadirecta.pe` (admin),
   `elvis.castillo.pe@gmail.com` y `jorge.chavez@gmail.com` (clientes reales),
   `propietario.dev@` y `operador.dev@`; clave `12345678`. Actualizados
