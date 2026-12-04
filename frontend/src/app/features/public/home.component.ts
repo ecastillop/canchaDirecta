@@ -521,7 +521,7 @@ const EMOJIS: Record<string, string> = {
       margin: 0;
     }
     .tarjeta-busqueda .cd-field__label {
-      color: #b9e99a;
+      color: var(--cd-color-teal, #167a70);
     }
     .buscar-btn {
       min-height: 44px;

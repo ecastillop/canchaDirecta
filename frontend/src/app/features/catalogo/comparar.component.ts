@@ -96,7 +96,17 @@ import { CdSkeletonComponent } from '../../shared/ui/skeleton/cd-skeleton.compon
               <tr>
                 <th scope="row">Características</th>
                 @for (cancha of canchas(); track cancha.id) {
-                  <td>{{ caracteristicas(cancha) }}</td>
+                  <td>
+                    @if (cancha.caracteristicas.length) {
+                      <ul class="comparar-caracteristicas">
+                        @for (car of cancha.caracteristicas; track car.nombre) {
+                          <li>{{ car.nombre }}@if (car.valor) { <span>: {{ car.valor }}</span> }</li>
+                        }
+                      </ul>
+                    } @else {
+                      <span class="cd-muted">Sin servicios registrados</span>
+                    }
+                  </td>
                 }
               </tr>
               <tr>
@@ -187,6 +197,25 @@ import { CdSkeletonComponent } from '../../shared/ui/skeleton/cd-skeleton.compon
     .acciones .cd-btn {
       text-decoration: none;
     }
+    .comparar-caracteristicas {
+      margin: 0;
+      padding-left: 0;
+      list-style: none;
+      display: grid;
+      gap: 4px;
+    }
+    .comparar-caracteristicas li {
+      position: relative;
+      padding-left: 14px;
+      line-height: 1.35;
+    }
+    .comparar-caracteristicas li::before {
+      content: '•';
+      position: absolute;
+      left: 0;
+      color: var(--cd-color-teal, #167a70);
+      font-weight: 700;
+    }
   `,
 })
 export class CompararComponent implements OnInit {
@@ -232,10 +261,6 @@ export class CompararComponent implements OnInit {
 
   protected deportes(cancha: CanchaDetalle): string {
     return cancha.deportes.map((d) => d.nombre).join(', ') || '—';
-  }
-
-  protected caracteristicas(cancha: CanchaDetalle): string {
-    return cancha.caracteristicas.map((c) => `${c.nombre}: ${c.valor}`).join(' · ') || '—';
   }
 
   private cargarCon(ids: number[]): void {
