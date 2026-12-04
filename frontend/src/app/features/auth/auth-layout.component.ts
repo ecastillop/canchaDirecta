@@ -28,6 +28,9 @@ import { RouterLink, RouterOutlet } from '@angular/router';
         </div>
       </aside>
       <main id="contenido" tabindex="-1" class="contenido">
+        <a routerLink="/" class="volver-inicio">
+          <span aria-hidden="true">←</span> Volver al inicio
+        </a>
         <section class="tarjeta" aria-labelledby="titulo-acceso">
           <router-outlet />
         </section>
@@ -175,6 +178,21 @@ import { RouterLink, RouterOutlet } from '@angular/router';
       font-size: var(--cd-text-xs);
       text-align: center;
     }
+    .volver-inicio {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      justify-self: start;
+      width: min(450px, 100%);
+      min-height: 44px;
+      color: var(--cd-color-teal, #167a70);
+      font-size: var(--cd-text-sm);
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .volver-inicio:hover {
+      text-decoration: underline;
+    }
     @media (max-width: 900px) {
       .marco {
         grid-template-columns: 1fr;
@@ -184,6 +202,9 @@ import { RouterLink, RouterOutlet } from '@angular/router';
       }
       .contenido {
         min-height: 100dvh;
+      }
+      .volver-inicio {
+        display: inline-flex;
       }
     }
   `,
