@@ -645,6 +645,7 @@ interface DiaSemana {
     .franja--activa {
       border-color: var(--cd-color-accent-strong);
       background: color-mix(in srgb, var(--cd-color-accent) 14%, transparent);
+      color: var(--cd-color-text);
     }
     .franja--deshabilitada {
       cursor: not-allowed;
@@ -1655,12 +1656,12 @@ interface DiaSemana {
       border-color: var(--cd-color-primary);
     }
     .franja--activa {
-      border-color: var(--cd-color-primary);
+      border-color: var(--cd-color-accent-strong);
       background: var(--cd-color-accent);
-      color: var(--cd-color-primary);
+      color: var(--cd-color-on-accent);
     }
     .franja--activa strong {
-      color: var(--cd-color-primary);
+      color: var(--cd-color-on-accent);
     }
     .resumen {
       margin-top: 12px;
