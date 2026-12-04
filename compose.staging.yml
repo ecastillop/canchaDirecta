@@ -1,0 +1,35 @@
+# ============================================================================
+# CanchaDirecta - Override de staging
+# Uso:
+#   docker compose -p canchadirecta-staging ^
+#     -f compose.yml -f compose.mysql.yml -f compose.staging.yml up -d
+#
+# Aisla el stack de staging en el proyecto `canchadirecta-staging` (contenedores,
+# volumen MySQL y red propios) y publica puertos distintos a los de desarrollo.
+# Las imagenes se inyectan con CD_BACKEND_IMAGE / CD_FRONTEND_IMAGE desde
+# scripts/deploy-staging.ps1 y scripts/rollback.ps1.
+#
+# `!override` reemplaza la lista de puertos heredada de compose.yml /
+# compose.mysql.yml; sin el, Compose concatenaria ambos mapeos y publicaria
+# tambien 8089/8083/3309, chocando con el stack de desarrollo.
+# ============================================================================
+services:
+  backend:
+    image: ${CD_BACKEND_IMAGE:-canchadirecta/backend:staging}
+    environment:
+      # Los enlaces salientes de staging deben apuntar al frontend de staging.
+      APP_PUBLIC_URL: ${STAGING_APP_PUBLIC_URL:-http://localhost:8093}
+    ports: !override
+      - "127.0.0.1:${STAGING_BACKEND_PORT:-8099}:8080"
+    restart: always
+
+  frontend:
+    image: ${CD_FRONTEND_IMAGE:-canchadirecta/frontend:staging}
+    ports: !override
+      - "${STAGING_FRONTEND_PORT:-8093}:80"
+    restart: always
+
+  mysql:
+    ports: !override
+      - "127.0.0.1:${STAGING_MYSQL_PORT:-3319}:3306"
+    restart: always

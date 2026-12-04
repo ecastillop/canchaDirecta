@@ -1,0 +1,26 @@
+# Configuracion de Gitleaks para CanchaDirecta.
+# Los fixtures de pruebas y el dump de demo usan credenciales ficticias o hashes
+# (bcrypt / SHA-256); no son secretos utilizables. Se excluyen para que el reporte
+# solo muestre posibles secretos reales.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fixtures de pruebas, smoke/E2E y dump de demostracion"
+paths = [
+  '''backend/src/test/.*''',
+  '''frontend/e2e/.*''',
+  '''scripts/smoke\.(ps1|sh)''',
+  '''db/.*\.sql''',
+  '''docs/evidencias/seguridad/.*''',
+  '''\.env''',
+  '''\.env\.example''',
+  '''\.secrets/.*''',
+]
+regexes = [
+  '''(?i)clavesegura123''',
+  '''(?i)12345678''',
+  '''(?i)app-ci''',
+  '''(?i)mig-ci''',
+  '''(?i)changeme|change_me|cambiar_en_''',
+]

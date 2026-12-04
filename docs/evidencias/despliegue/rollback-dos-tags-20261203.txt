@@ -1,0 +1,6 @@
+CanchaDirecta - Rollback entre dos tags (2026-12-03)
+=================================================
+Deploy A: canchadirecta/backend:0.1.0 healthy=True
+Deploy B: canchadirecta/backend:c51cec3 healthy=True
+Rollback A: canchadirecta/backend:0.1.0 healthy=True
+Resultado: OK - cambios de tag y health en A->B->A

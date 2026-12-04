@@ -59,7 +59,7 @@ recorrido de teclado, foco que pasa al contenido al cambiar de pantalla y captur
 `A11Y_SIN_SESION=1` cubre ademas `/auth/*`, que el guard de invitado esconde con sesion iniciada.
 La revision con lector de pantalla se guia con `docs/ACCESIBILIDAD_MANUAL.md`. Las cuentas por
 perfil para pruebas manuales estan en `docs/CUENTAS_DESARROLLO.md` (clave `12345678`; por ejemplo
-`elvis@canchadirecta.pe` para la pasada completa).
+`admin@canchadirecta.pe` para la pasada completa).
 
 Testcontainers requiere Docker operativo (Docker ya operativo: migrar los tests de integracion,
 ver `L-09`).

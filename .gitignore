@@ -39,3 +39,10 @@ docs/evidencias/ui/*.tmp
 # Datos y respaldos locales (no versionar)
 docs/final/*.sql
 docs/final/_backup*
+# Dump con datos de demo, hashes bcrypt/SHA-256 y PII: nunca al repositorio
+db/canchadirecta.sql
+
+# Estado local de despliegue y respaldos (no versionar)
+deploy/.last-good-tag
+deploy/.last-good-tag.*
+db/backups/

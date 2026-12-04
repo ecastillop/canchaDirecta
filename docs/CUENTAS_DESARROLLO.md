@@ -6,25 +6,23 @@ debil (8 digitos), nunca debe existir en un despliegue real.
 Todas las cuentas nuevas se crean con `scripts/usuario-dev.ps1`, que registra la cuenta por la API
 (el backend hashea la clave) y asigna roles y perfil por SQL con las credenciales de `.env`.
 
-## Cuentas nuevas (clave `12345678`)
+## Cuentas actuales (clave `12345678`)
 
-| Perfil | Correo | Clave | Roles | Pantallas |
+| Perfil | Correo | Roles | Pantallas | Notas |
 |---|---|---|---|---|
-| Superadministrador | `elvis@canchadirecta.pe` | `12345678` | USER, OWNER, PLATFORM_ADMIN | Todo: publico, cuenta, `/panel`, `/recepcion`, `/admin` |
-| Cliente | `cliente.dev@canchadirecta.pe` | `12345678` | USER | Publico, cuenta (`/mi-resumen`, `/mis-reservas`, ...) |
-| Propietario | `propietario.dev@canchadirecta.pe` | `12345678` | USER, OWNER (propietario validado) | `/panel` y sus secciones |
-| Operador de recepcion | `operador.dev@canchadirecta.pe` | `12345678` | USER, OPERADOR (vinculado a la primera sede) | `/recepcion` y sus secciones |
+| Superadministrador | `admin@canchadirecta.pe` | USER, OWNER, PLATFORM_ADMIN | Todo: publico, cuenta, `/panel`, `/recepcion`, `/admin` | Cuenta del `.env`; vision global, supervision, reportes y auditoria |
+| Propietario | `propietario.dev@canchadirecta.pe` | USER, OWNER (validado) | `/panel` y sus secciones | Tiene sedes, canchas, reservas recibidas y liquidaciones |
+| Operador de recepcion | `operador.dev@canchadirecta.pe` | USER, OPERADOR | `/recepcion` y sus secciones | Vinculado a la primera sede |
+| Cliente real | `elvis.castillo.pe@gmail.com` | USER | Publico, cuenta (`/mi-resumen`, `/mis-reservas`, ...) | Cuenta real del autor; sirve para la demo de cliente |
+| Cliente de prueba | `jorge.chavez@gmail.com` | USER | Publico, cuenta (`/mi-resumen`, `/mis-reservas`, ...) | Cuenta de cliente para pruebas |
 
-El propietario y el operador recien creados no tienen canchas ni reservas propias: el panel y la
-recepcion muestran estados vacios hasta que se les asigne un establecimiento. Para datos completos
-usar las cuentas demo.
-
-## Cuentas demo existentes
+## Cuentas demo (solo si ejecutas `demo-reset.ps1`)
 
 Se recrean con `.\scripts\demo-reset.ps1 -Force`.
 
-> `demo-reset.ps1 -Force` borra la base: las cuentas de desarrollo (`elvis@`, `*.dev@`) desaparecen.
-> Despues del reset hay que volver a ejecutar `scripts/usuario-dev.ps1` para cada perfil.
+> `demo-reset.ps1 -Force` **borra la base**: las cuentas actuales (`admin@`, `*.dev@`,
+> `elvis.castillo.pe@`, `jorge.chavez@`) desaparecen. Despues del reset hay que volver a crear
+> las cuentas con `scripts/usuario-dev.ps1`.
 
 | Perfil | Correo | Clave | Notas |
 |---|---|---|---|
@@ -34,15 +32,15 @@ Se recrean con `.\scripts\demo-reset.ps1 -Force`.
 
 ## Superadministrador del `.env`
 
-`ADMIN_CORREO` / `ADMIN_PASSWORD` de `.env` corresponden al administrador que crea
-`demo-reset.ps1`. `scripts/usuario-dev.ps1` no los modifica ni los imprime. Si se cambia esa clave
-en `.env`, el siguiente `demo-reset.ps1 -Force` la vuelve a aplicar.
+`ADMIN_CORREO` / `ADMIN_PASSWORD` de `.env` corresponden a `admin@canchadirecta.pe`, el
+administrador que crea `demo-reset.ps1`. `scripts/usuario-dev.ps1` no lo modifica ni lo imprime.
+Si se cambia esa clave en `.env`, el siguiente `demo-reset.ps1 -Force` la vuelve a aplicar.
 
 ## Crear o actualizar una cuenta
 
 ```powershell
-# Superadministrador (por defecto)
-.\scripts\usuario-dev.ps1
+# Superadministrador
+.\scripts\usuario-dev.ps1 -Correo admin@canchadirecta.pe
 
 # Otros perfiles
 .\scripts\usuario-dev.ps1 -Correo cliente2@canchadirecta.pe -Nombres Cliente -Rol USER

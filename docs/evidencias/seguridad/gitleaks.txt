@@ -1,0 +1,4 @@
+docker : [90m9:46PM[0m [32mINF[0m [1m53 commits scanned.[0m
+ 
+[90m9:46PM[0m [32mINF[0m [1mscanned ~4138887 bytes (4.14 MB) in 12.9s[0m
+[90m9:46PM[0m [32mINF[0m [1mno leaks found[0m

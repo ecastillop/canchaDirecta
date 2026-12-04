@@ -13,6 +13,7 @@ import pe.com.canchadirecta.payments.domain.model.Pago;
 import pe.com.canchadirecta.shared.application.port.out.AvisosUsuario;
 import pe.com.canchadirecta.shared.application.port.out.NotificadorCorreo;
 import pe.com.canchadirecta.shared.application.port.out.Reloj;
+import pe.com.canchadirecta.shared.application.port.out.MetricasNegocio;
 import pe.com.canchadirecta.shared.domain.DomainException;
 import pe.com.canchadirecta.shared.domain.ErrorCodes;
 
@@ -39,17 +40,19 @@ public class PagoSimuladoService implements PagosUseCase {
     private final Reloj reloj;
     private final AvisosUsuario avisos;
     private final NotificadorCorreo notificador;
+    private final MetricasNegocio metricas;
 
     @Inject
     public PagoSimuladoService(ReservaRepositorio reservas, PagoRepositorio pagos,
                                PaymentGatewayPort pasarela, Reloj reloj, AvisosUsuario avisos,
-                               NotificadorCorreo notificador) {
+                               NotificadorCorreo notificador, MetricasNegocio metricas) {
         this.reservas = reservas;
         this.pagos = pagos;
         this.pasarela = pasarela;
         this.reloj = reloj;
         this.avisos = avisos;
         this.notificador = notificador;
+        this.metricas = metricas;
     }
 
     @Override
@@ -90,10 +93,15 @@ public class PagoSimuladoService implements PagosUseCase {
         pagos.registrarEvento(idReserva, idPago, estado.name(),
                 estado == Pago.Estado.APROBADO ? "Cobro aprobado por el simulador" : "Cobro rechazado por el simulador");
         if (estado == Pago.Estado.APROBADO) {
+            // Metrica de negocio: pago aprobado por la pasarela simulada.
+            metricas.pagoAprobado();
             avisos.avisar(idUsuario, "Pago aprobado",
                     "Registramos el pago de tu reserva #" + idReserva + " por " + monto + ".");
             reservas.datosNotificacion(idReserva).ifPresent(datos -> notificador.pagoAprobado(
                     datos.correo(), idReserva, monto));
+        } else {
+            // Metrica de negocio: pago rechazado por la pasarela simulada.
+            metricas.pagoRechazado();
         }
 
         return new Pago(idPago, idReserva, monto, medioPago.trim(), cobro.codigoOperacion(), estado, ahora);

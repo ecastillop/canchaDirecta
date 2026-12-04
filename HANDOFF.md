@@ -3,6 +3,117 @@
 > Documento de continuidad. Permite retomar el proyecto **sin conversacion previa**.
 > Actualizar tras cada hito significativo.
 
+## 0.00 Estado de cierre (2026-12-03)
+
+- Stack Docker completo levantado y verificado: frontend 200 (`8083`), health backend 200
+  (`8089`), Prometheus 200 (`9090`), Grafana 200 (`3001`), Alertmanager 200 (`9093`),
+  MySQL y backend `healthy`; target `canchadirecta` **UP**.
+- Cuentas verificadas en la base actual (no `demo@`): `admin@canchadirecta.pe` (admin),
+  `elvis.castillo.pe@gmail.com` y `jorge.chavez@gmail.com` (clientes), `propietario.dev@`,
+  `operador.dev@`, todas con clave `12345678`. No ejecutar `demo-reset` antes de una demo:
+  borra la base actual.
+- `docs/final/Casos_de_Prueba_CanchaDirectaFC.xlsx`: corregida la hoja **Reporte**
+  (las formulas apuntaban a `[1]`, libro externo inexistente, y mostraban `#VALUE!`).
+  Ahora calcula 46 Pass / 3 Block / 1 Fail / 50 total. Respaldo previo en `%TEMP%`.
+- `smoke.ps1` reejecutado: **153/153 OK** con `-DbPort 3309` (base de Docker). Sin ese
+  parametro usa el MySQL del host (3306) y produce falsos 403 en los pasos de admin.
+- No existe una pantalla de salud dentro de `/admin`; el monitor visual es el dashboard
+  **CanchaDirecta - Monitoreo** de Grafana (`/d/canchadirecta-monitoring`) y el endpoint
+  `/q/health/ready`. Si se exige dentro de la app, queda como mejora a implementar.
+- **Aclaracion para sustentacion (2026-12-03):** Grafana, Prometheus y Alertmanager no son
+  servicios de terceros; corren en `compose.monitoring.yml` dentro del mismo Docker. El
+  backend expone `/q/metrics` y `/q/health` con Micrometer. Pendiente decision del usuario:
+  mantener solo el stack externo o agregar una pantalla "Estado del sistema" en `/admin`.
+- **Hallazgo de documentacion (2026-12-03):** `docs/final/Final-Canchas Deportivas.docx` no
+  menciona monitoreo/Prometheus/Grafana (0 coincidencias) y
+  `Manual_Tecnico_CanchaDirecta.docx` solo tiene el titulo 13.1 con una linea. Si la rubrica
+  evalua el informe, falta documentar el monitoreo con capturas y explicacion. Pendiente
+  agregar seccion al informe/manual.
+- **CI seguridad corregido (2026-12-03):** el workflow `security` fallaba al resolver
+  `aquasecurity/trivy-action@0.28.0` (el tag real es `v0.36.0`). Corregido en
+  `.github/workflows/security.yml`; commit `8474a3d` pusheado a
+  `feature/ux-ubicacion-gestion`. Run `47225831100` en verde: Trivy, Gitleaks y npm audit OK.
+  Quedan solo warnings de deprecacion de Node 20 en actions, no fallos.
+- **Manual tecnico actualizado (2026-12-03):** `docs/final/Manual_Tecnico_CanchaDirecta.docx`
+  y su copia dentro de `Proyecto_Final_CanchaDirecta.zip`. Inserciones puntuales en 2.3
+  (stack: observabilidad y CI/CD), 9.4 (Gitleaks/Trivy/npm audit/ZAP/CSP-HSTS), 11.1
+  (overrides de monitoreo y mantenimiento), 11.3 (workflows backend/security/cd y rollback),
+  12.1/12.2 (167 backend, 28 frontend, 153 humo y 50 casos), 13.1 (Prometheus/Grafana/
+  Alertmanager), 13.2 (backup 24 h, retencion 14 dias y restore drill) y 13.4 (rollback
+  entre tags). Indice actualizado con Word. Commit `39f9abf`.
+- **Manual tecnico, segunda revision (2026-12-03):** se explico el mecanismo real del
+  respaldo (contenedor con bucle de 24 h, no cron), el flujo Prometheus/Grafana/Alertmanager
+  (contenedores en la red interna, scrape cada 15 s, sin agentes en la app) y la ejecucion
+  de los pipelines de GitHub Actions (runners, eventos, MySQL 8.4, GHCR y SSH a staging).
+  Se quitaron rutas de archivo del texto nuevo y de celdas de seguridad/operacion; los
+  comandos de backup se reemplazaron por `mysqldump`/`mysql` genericos. Commit `4d91564`.
+- **Manual tecnico, tercera revision (2026-12-03):** se explicaron las rutas HTTP de salud
+  (`/q/health/ready`, `/api/v1/system/ping`, `/q/metrics`) como direcciones del servicio,
+  no como archivos; se explico Micrometer, el flujo Prometheus/Grafana/Alertmanager, los
+  runners de GitHub Actions, Buildx, GHCR, staging, prueba de humo, el contenedor de
+  respaldos (bucle de 24 h, volumen persistente, `mysqldump`) y las etiquetas de version.
+  Se elimino la referencia al archivo de casos en 12.2. Commit `7b2eb53`.
+- **Guia local de exposicion (2026-12-03):** `C:\Users\ecastillo\Desktop\GUIA_VALIDACION_SIMPLE.md`
+  reescrita como guia de demostracion visual: cada afirmacion indica que abrir y que debe
+  verse en pantalla (app, Grafana/Prometheus/Alertmanager, Docker Desktop, GitHub Actions,
+  Excel de casos). Se generaron en el Escritorio `backend-tests-20261203.txt`,
+  `frontend-tests-20261203.txt` (28/28) y `smoke-tests-20261203.txt` (153/153). El archivo
+  no se versiona en el repositorio.
+- **Conteo backend corregido (2026-12-03):** el pipeline de GitHub Actions muestra
+  `Tests run: 166`, no 167. Se corrigio el manual tecnico (12.1 y 12.2) y el ZIP; commit
+  `90c7c89`. La guia local usa 166 para que coincida con la evidencia visual.
+- **Cuentas actualizadas en documentacion (2026-12-03):** `admin@canchadirecta.pe` (admin),
+  `elvis.castillo.pe@gmail.com` y `jorge.chavez@gmail.com` (clientes reales),
+  `propietario.dev@` y `operador.dev@`; clave `12345678`. Actualizados
+  `CUENTAS_DESARROLLO.md`, `INSTALACION.md`, `GUIA_LEVANTAMIENTO_LOCAL.html`,
+  `PRUEBAS.md` y `ACCESIBILIDAD_MANUAL.md`.
+
+## 0.0 Cierre 2026-12-03 - Brechas de rubrica (monitoreo, mantenimiento, seguridad, despliegue)
+
+Se cerraron los cuatro frentes tecnicos que estaban en ~70 %. Evidencia y comandos:
+
+- **Monitoreo (5 pts)**: Micrometer + Prometheus (`/q/metrics`), contadores de negocio
+  (`reservas.creadas/confirmadas`, `pagos.aprobados/rechazados`), logs **JSON** en prod
+  (`quarkus-logging-json`), `compose.monitoring.yml` con Prometheus, **Alertmanager**,
+  Grafana y sink de alertas, todos publicados solo en **127.0.0.1**; 4 reglas y dashboard
+  provisionado. Entrega verificada: alerta de prueba -> `POST /alerts` 200 al sink.
+  Evidencia: `docs/MONITOREO.md`,
+  `docs/evidencias/monitoreo/verificacion-20261203.txt`,
+  `docs/evidencias/monitoreo/alertmanager-entrega-20261203.txt`.
+- **Mantenimiento (5 pts)**: servicio **`backup`** de `compose.maintenance.yml` que
+  respalda al arrancar y cada 24 h con retencion (evidencia: dump de 800 961 bytes),
+  mas `backup.ps1`/`backup-schedule.ps1`/`backup.sh` y `backup-restore-drill.ps1`.
+  Restore drill OK (usuario=225, reserva=793, cancha=139) sin tocar la base real.
+  Evidencia: `docs/MANTENIMIENTO.md`,
+  `docs/evidencias/mantenimiento/restore-drill_20261203_164206.txt`.
+- **Pruebas y seguridad (2 pts)**: Gitleaks **0 leaks** (`.gitleaks.toml`), Trivy image
+  backend y frontend **0 HIGH/CRITICAL** (frontend corregido con `nginx:1.29-alpine` +
+  `apk upgrade`; antes 80), `npm audit` 0, ZAP baseline **0 FAIL / 1 Medium (CSP) / 3 Low / 63 PASS**
+  (CSP/HSTS/COEP pendientes, documentados); CI `.github/workflows/security.yml`
+  **bloqueante** (Trivy exit-code 1, Gitleaks/npm audit sin continue-on-error) y
+  cabeceras de seguridad en nginx. El dump `db/canchadirecta.sql` **dejo de versionarse**
+  (`git rm --cached` + `.gitignore`) por contener PII/hashes. Evidencia:
+  `docs/PRUEBAS_SEGURIDAD.md`, `docs/evidencias/seguridad/`.
+- **Despliegue (2 pts)**: `compose.staging.yml`, `deploy-staging.ps1`, `rollback.ps1`,
+  `.github/workflows/cd.yml` (GHCR + deploy opcional por SSH), `deploy/README.md`,
+  `docs/DESPLIEGUE.md`. Deploy y rollback reales con smoke **153/153**; rollback entre
+  dos tags (`0.1.0` -> `c51cec3` -> `0.1.0`) con health OK. Evidencia:
+  `docs/evidencias/despliegue/rollback-20261203_165237.txt` y
+  `docs/evidencias/despliegue/rollback-dos-tags-20261203.txt`.
+- **Validaciones**: `mvnw -Dtest=ArquitecturaTest test` OK; `mvnw -DskipTests package` OK;
+  `smoke.ps1` **153/153**; compose config (monitoreo/staging) OK; YAML de workflows OK;
+  scripts PowerShell y Bash con sintaxis OK.
+- **Correcciones tras QA/auditoria**: `Permissions-Policy` ahora `geolocation=(self)`
+  (antes bloqueaba el GPS de la app); CI de seguridad **bloqueante** (Trivy exit 1,
+  Gitleaks historial + arbol, npm audit con `exit $code`); MySQL/backend publicados solo
+  en loopback; backup atomico (`.tmp` + `mv`); CD ejecuta tests antes de construir;
+  `MetricasNegocio` movido a puerto de aplicacion; recepcion incrementa confirmadas/pagos;
+  dump con PII **fuera de Git** (purga de historial pendiente con `git filter-repo`).
+- **Pendiente para 20/20**: sustentacion oral (2 pts, en vivo), evidencia de avances y
+  retroalimentacion de talleres, y defensa de autoria. Riesgo aceptado DS-0002 (frontend
+  root) documentado; Trivy fs con `429` de Maven Central cubierto por escaneo de imagenes
+  y por CI con cache.
+
 ## 0. Mirada hacia adelante (corte 2026-12-01) - Correo real por SMTP
 
 - **Envio de correos real (verificacion + recuperacion de contrasena)**:
@@ -166,9 +277,10 @@
   menú móvil (el modo se cambia con el botón de la cabecera); corregidos el tip, las fechas de
   actividad, los badges, los avatares, la barra de comparación y el botón “Ingresar” del menú al
   pasar el cursor.
-- Base de datos reproducible (2026-10-19): volcado completo en `db/canchadirecta.sql` (45 tablas y
-  datos), con `scripts/db-export.ps1` / `scripts/db-import.ps1`; guia de instalacion desde cero en
-  `docs/INSTALACION.md`.
+- Base de datos reproducible (2026-10-19): volcado completo **local y no versionado** en
+  `db/canchadirecta.sql` (45 tablas y datos; incluye hashes y PII de demo, por eso esta en
+  `.gitignore`), con `scripts/db-export.ps1` / `scripts/db-import.ps1`; guia de instalacion
+  desde cero en `docs/INSTALACION.md`.
 - Ficha de espacio implementada (2026-10-18): `GET /api/v1/establecimientos/{id}/ficha`,
   ruta `/establecimientos/:id` y enlace desde el detalle de cancha.
 - Actividades reales implementadas (2026-10-18): migración `V14`, API de actividades e

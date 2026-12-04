@@ -141,7 +141,9 @@ Guia completa desde cero (requisitos, volcado, verificacion):
 - Base: `canchadirecta` (utf8mb4).
 - Usuarios: `canchadirecta_mig` (DDL, para Flyway) y `canchadirecta_app`
   (DML minimo, para runtime). Contrasenas solo en `.env` (no versionado).
-- Volcado completo (esquema + datos) en [`db/canchadirecta.sql`](db/canchadirecta.sql).
+- Volcado completo **local y no versionado** en `db/canchadirecta.sql` (se genera/restaura
+  con `scripts/db-export.ps1` / `db-import.ps1`). Incluye datos de demo y hashes
+  (bcrypt/SHA-256): no debe publicarse en el repositorio.
 - Restaurar: `.\scripts\db-import.ps1 -Force`.
 - Exportar de nuevo: `.\scripts\db-export.ps1`.
 - El esquema lo versiona Flyway (`backend/src/main/resources/db/migration`) y tambien

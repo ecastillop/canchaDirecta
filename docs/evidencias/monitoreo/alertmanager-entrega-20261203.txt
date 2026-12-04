@@ -1,0 +1,5 @@
+CanchaDirecta - Evidencia Alertmanager (2026-12-03)
+Prometheus alertmanagers: http://alertmanager:9093/api/v2/alerts
+Alertmanager version: 0.27.0
+Entrega al sink: POST /alerts HTTP 200 (payload firing con alertname=PruebaAuditoria)
+Sink: canchadirecta-alert-sink-1 (mendhak/http-https-echo) en 127.0.0.1:8082

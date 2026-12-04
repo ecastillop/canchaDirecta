@@ -11,6 +11,9 @@ abierto de `L-23`.
 - Frontend en marcha (`docker compose up -d` o `npm start`) y datos de demostracion:
   `.\scripts\demo-reset.ps1 -Force`.
 - Cuentas demo (clave `DemoCancha2026`): `cliente@`, `propietario@`, `operador@canchadirecta.pe`.
+  Si no ejecutas `demo-reset`, usa las cuentas actuales (clave `12345678`):
+  `admin@canchadirecta.pe`, `elvis.castillo.pe@gmail.com`, `jorge.chavez@gmail.com`,
+  `propietario.dev@canchadirecta.pe` y `operador.dev@canchadirecta.pe`.
 
 Recorrer cada caso con el lector activo y anotar el resultado. Se considera correcto cuando el
 lector anuncia el nombre, el rol y el estado del control, y el foco nunca queda en un elemento
