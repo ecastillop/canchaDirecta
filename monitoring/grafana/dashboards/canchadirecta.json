@@ -140,7 +140,7 @@
     },
     {
       "id": 5,
-      "title": "Reservas creadas (total)",
+      "title": "Reservas creadas (30 días)",
       "type": "stat",
       "gridPos": {
         "h": 8,
@@ -162,14 +162,15 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(reservas_creadas_total{job=\"canchadirecta\"}) or vector(0)",
+          "expr": "sum(increase(reservas_creadas_total{job=\"canchadirecta\"}[30d])) or vector(0)",
           "legendFormat": "creadas"
         }
-      ]
+      ],
+      "description": "Reservas creadas en los últimos 30 días. Se calcula con increase para no depender del reinicio del backend."
     },
     {
       "id": 6,
-      "title": "Reservas confirmadas (total)",
+      "title": "Reservas confirmadas (30 días)",
       "type": "stat",
       "gridPos": {
         "h": 8,
@@ -191,14 +192,15 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(reservas_confirmadas_total{job=\"canchadirecta\"}) or vector(0)",
+          "expr": "sum(increase(reservas_confirmadas_total{job=\"canchadirecta\"}[30d])) or vector(0)",
           "legendFormat": "confirmadas"
         }
-      ]
+      ],
+      "description": "Reservas confirmadas en los últimos 30 días."
     },
     {
       "id": 7,
-      "title": "Pagos aprobados (total)",
+      "title": "Pagos aprobados (30 días)",
       "type": "stat",
       "gridPos": {
         "h": 8,
@@ -220,14 +222,15 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(pagos_aprobados_total{job=\"canchadirecta\"}) or vector(0)",
+          "expr": "sum(increase(pagos_aprobados_total{job=\"canchadirecta\"}[30d])) or vector(0)",
           "legendFormat": "aprobados"
         }
-      ]
+      ],
+      "description": "Pagos aprobados en los últimos 30 días."
     },
     {
       "id": 8,
-      "title": "Pagos rechazados (total)",
+      "title": "Pagos rechazados (30 días)",
       "type": "stat",
       "gridPos": {
         "h": 8,
@@ -249,10 +252,11 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(pagos_rechazados_total{job=\"canchadirecta\"}) or vector(0)",
+          "expr": "sum(increase(pagos_rechazados_total{job=\"canchadirecta\"}[30d])) or vector(0)",
           "legendFormat": "rechazados"
         }
-      ]
+      ],
+      "description": "Pagos rechazados en los últimos 30 días."
     }
   ]
 }
