@@ -72,6 +72,13 @@
   `3047c0d`.
 - **Documentacion 168 (2026-12-04):** manual tecnico (12.1/12.2), ZIP y evidencia local
   `backend-tests-20261203.txt` actualizados a 168 pruebas.
+- **Dashboard con acumulados de 30 dias (2026-12-04):** los contadores de negocio se
+  reiniciaban con el backend (Micrometer en memoria). Los paneles ahora usan
+  `increase(...[30d])` y muestran 48 reservas creadas, 25 confirmadas, 15 pagos aprobados
+  y 0 rechazados. Commit `b9f735e`.
+- **Demo de concurrencia (2026-12-04):** nuevo `scripts/demo-concurrencia.py` para la
+  exposicion. Inicia sesion, busca una franja libre, lanza 30 solicitudes simultaneas y
+  resume el resultado. Verificado: **1 x 201 / 29 x 409** en 5.69 s. Commit `6a4e209`.
 - **Contraste modo oscuro en franjas (2026-12-04):** la franja activa usaba
   `--cd-color-primary` como texto sobre `--cd-color-accent`; en tema oscuro ambos valen
   `#9ed77c`, por lo que el texto desaparecia. Ahora usa `--cd-color-on-accent` (`#0b1417`).
