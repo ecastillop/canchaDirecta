@@ -72,6 +72,10 @@
   `3047c0d`.
 - **Documentacion 168 (2026-12-04):** manual tecnico (12.1/12.2), ZIP y evidencia local
   `backend-tests-20261203.txt` actualizados a 168 pruebas.
+- **Navegacion movil en auth (2026-12-04):** `auth-layout` agrega el enlace
+  **Volver al inicio** visible solo en pantallas <=900px; en escritorio se mantiene el
+  enlace de la marca. Verificado con Playwright en 390x844 (visible, href `/`, clic navega
+  al inicio) y 1440x900 (oculto). Commit `43623bd`.
 - **Cuentas actualizadas en documentacion (2026-12-03):** `admin@canchadirecta.pe` (admin),
   `elvis.castillo.pe@gmail.com` y `jorge.chavez@gmail.com` (clientes reales),
   `propietario.dev@` y `operador.dev@`; clave `12345678`. Actualizados
