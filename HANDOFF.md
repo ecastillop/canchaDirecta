@@ -72,6 +72,11 @@
   `3047c0d`.
 - **Documentacion 168 (2026-12-04):** manual tecnico (12.1/12.2), ZIP y evidencia local
   `backend-tests-20261203.txt` actualizados a 168 pruebas.
+- **Contraste modo oscuro en franjas (2026-12-04):** la franja activa usaba
+  `--cd-color-primary` como texto sobre `--cd-color-accent`; en tema oscuro ambos valen
+  `#9ed77c`, por lo que el texto desaparecia. Ahora usa `--cd-color-on-accent` (`#0b1417`).
+  Verificado en Arena San Borja (cancha 5), viernes 4 de diciembre, 16 franjas libres, modo
+  oscuro: fondo `rgb(158,215,124)` y texto `rgb(11,20,23)`. Commit `c1aeb9f`.
 - **Navegacion movil en auth (2026-12-04):** `auth-layout` agrega un boton tipo pildora
   con icono de flecha y texto **Inicio**, fijo arriba a la izquierda, visible solo en
   pantallas <=900px; en escritorio se mantiene el enlace de la marca. Se agrego el icono
